@@ -94,6 +94,11 @@ JNIEXPORT void JNICALL Java_eu_vcmi_vcmi_DualScreenBridge_nativeSetEnabled(JNIEn
 	DualScreen::setEnabled(enabled == JNI_TRUE);
 }
 
+JNIEXPORT void JNICALL Java_eu_vcmi_vcmi_DualScreenBridge_nativeSetGpuCanvasEnabled(JNIEnv *, jclass, jboolean enabled)
+{
+    DualScreen::setGpuCanvasEnabled(enabled == JNI_TRUE);
+}
+
 JNIEXPORT void JNICALL Java_eu_vcmi_vcmi_DualScreenBridge_nativeSetSecondarySurface(JNIEnv * env, jclass, jobject surface)
 {
 	ANativeWindow * window = surface != nullptr ? ANativeWindow_fromSurface(env, surface) : nullptr;

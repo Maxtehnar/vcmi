@@ -10,6 +10,9 @@
 
 #pragma once
 
+#include <array>
+#include <cstddef>
+
 #include "lib/Point.h"
 #include "IScreenHandler.h"
 
@@ -48,7 +51,9 @@ enum class EUpscalingFilter
 class ScreenHandler final : public IScreenHandler
 {
 	SDL_Window * mainWindow = nullptr;
-	SDL_Texture * screenTexture = nullptr;
+    SDL_Texture * screenTexture = nullptr;
+    std::array<SDL_Texture *, 3> screenTextures = {};
+    size_t screenTextureIndex = 0;
 
 	/// Render target every window draws into while the GPU path is active. Replaces
 	/// uploading `screen` each frame; `screen` stays allocated for screenshots and sizing.

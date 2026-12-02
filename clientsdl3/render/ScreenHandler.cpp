@@ -49,6 +49,7 @@
 
 #include <chrono>
 #include <cstdint>
+#include <cstring>
 
 namespace
 {
@@ -486,26 +487,24 @@ void ScreenHandler::initializeWindow()
 
 	// create first available renderer if no preferred one is set
 	std::string preferredDriver = getPreferredRenderingDriver();
-	SDL_Renderer * renderer = nullptr;
-	if(DualScreen::isEnabled())
-	{
-		// V6 diagnostic workaround: captured RG DS freezes put SDLThread inside
-		// SDL_UpdateTexture -> glTexSubImage2D -> Mali GLES. Dual-screen mode uses
-		// surface-backed canvases already, so try SDL's CPU renderer for the final
-		// screen texture upload/presentation as well. If the backend is unavailable,
-		// retain the previous renderer selection as a safe fallback.
-		renderer = SDL_CreateRenderer(mainWindow, "software");
-		if(renderer != nullptr)
-			logGlobal->warn("Dual-screen V6: using SDL software renderer to bypass the GLES/Mali texture upload path");
-		else
-			logGlobal->warn("Dual-screen V6: SDL software renderer unavailable (%s); falling back to the configured renderer", SDL_GetError());
-	}
+SDL_Renderer * renderer = nullptr;
+if(DualScreen::isEnabled() && !DualScreen::gpuCanvasEnabled())
+{
+    // Default RG DS mode deliberately avoids Mali GLES. The optional marker file
+    // dualscreen.gpu.on enables the experimental GPU canvas A/B path.
+    renderer = SDL_CreateRenderer(mainWindow, "software");
+    if(renderer != nullptr)
+        logGlobal->warn("Dual-screen V6: using SDL software renderer");
+    else
+        logGlobal->warn("Dual-screen V6: SDL software renderer unavailable (%s); falling back to the configured renderer", SDL_GetError());
+}
+else if(DualScreen::isEnabled())
+    logGlobal->warn("Dual-screen V10: GPU canvas experiment enabled by dualscreen.gpu.on");
 
-	if(renderer == nullptr)
-		renderer = SDL_CreateRenderer(mainWindow, preferredDriver.empty() ? nullptr : preferredDriver.c_str());
+if(renderer == nullptr)
+    renderer = SDL_CreateRenderer(mainWindow, preferredDriver.empty() ? nullptr : preferredDriver.c_str());
 
-	GpuResources::get().setRenderer(renderer);
-
+GpuResources::get().setRenderer(renderer);
 	if(GpuResources::get().renderer() == nullptr)
 	{
 		const char * error = SDL_GetError();
@@ -609,15 +608,25 @@ void ScreenHandler::initializeScreenBuffers()
 
 	// In dual-screen mode the upper page is sent to the secondary Surface; the SDL window
 	// only needs a texture for the lower control-panel page.
-	const int textureHeight = DualScreen::isEnabled() ? logicalSize.y / 2 : logicalSize.y;
-	screenTexture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, logicalSize.x, textureHeight);
-
-	if(nullptr == screenTexture)
-	{
-		logGlobal->error("Unable to create screen texture");
-		logGlobal->error(SDL_GetError());
-		throw std::runtime_error("Unable to create screen texture");
-	}
+const int textureHeight = DualScreen::isEnabled() ? logicalSize.y / 2 : logicalSize.y;
+const size_t textureCount = DualScreen::isEnabled() ? screenTextures.size() : 1;
+for (size_t i = 0; i < textureCount; ++i)
+{
+    screenTextures[i] = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, logicalSize.x, textureHeight);
+    if (screenTextures[i] == nullptr)
+    {
+        for (SDL_Texture *& created : screenTextures)
+        {
+            if (created) SDL_DestroyTexture(created);
+            created = nullptr;
+        }
+        logGlobal->error("Unable to create screen texture buffer %d/%d: %s", static_cast<int>(i + 1), static_cast<int>(textureCount), SDL_GetError());
+        throw std::runtime_error("Unable to create screen texture");
+    }
+}
+screenTextureIndex = 0;
+screenTexture = screenTextures[screenTextureIndex];
+logGlobal->info("Screen texture buffers created: %d", static_cast<int>(textureCount));
 
 	initializeLayerTextures(logicalSize);
 	buffersRenderResolution = getRenderResolution();
@@ -820,11 +829,13 @@ void ScreenHandler::destroyScreenBuffers()
 		screen = nullptr;
 	}
 
-	if(nullptr != screenTexture)
-	{
-		SDL_DestroyTexture(screenTexture);
-		screenTexture = nullptr;
-	}
+for (SDL_Texture *& texture : screenTextures)
+{
+    if (texture) SDL_DestroyTexture(texture);
+    texture = nullptr;
+}
+screenTexture = nullptr;
+screenTextureIndex = 0;
 
 	if(nullptr != screenTarget)
 	{
@@ -875,14 +886,14 @@ void ScreenHandler::initializeLayerTextures(const Point & logicalSize)
 	// The software driver supports render targets too, but rasterizes them on the CPU -
 	// going through textures there is slower than the surface blitting it would replace.
 	const std::string driver = SDL_GetRendererName(renderer);
-	if(DualScreen::isEnabled())
-	{
-		// Mali stalls were captured while SDL was querying or switching off-screen render targets.
-		// Keep the dual-screen path on the existing SDL_Surface canvases on affected handhelds.
-		gpuRenderingSupported = false;
-		logGlobal->info("Dual-screen mode: using SDL surface canvases; skipping GPU render targets (driver '%s')", driver);
-		return;
-	}
+if(DualScreen::isEnabled() && !DualScreen::gpuCanvasEnabled())
+{
+    // The safe default uses software canvases. dualscreen.gpu.on explicitly re-enables
+    // the upstream deferred map-cache composition path for A/B testing.
+    gpuRenderingSupported = false;
+    logGlobal->info("Dual-screen mode: using SDL surface canvases; GPU canvas experiment is disabled (driver '%s')", driver);
+    return;
+}
 
 	if(driver == "software")
 	{
@@ -909,7 +920,8 @@ void ScreenHandler::initializeLayerTextures(const Point & logicalSize)
 
 	// the layers are drawn first and the software screen is blended over them, so the screen
 	// texture must stop being opaque for them to show through its transparent holes
-	SDL_SetTextureBlendMode(screenTexture, SDL_BLENDMODE_BLEND);
+    for (SDL_Texture * texture : screenTextures)
+        if (texture) SDL_SetTextureBlendMode(texture, SDL_BLENDMODE_BLEND);
 
 	screenTarget = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_TARGET, logicalSize.x, logicalSize.y);
 
@@ -990,7 +1002,7 @@ Canvas ScreenHandler::getScreenCanvas() const
 bool ScreenHandler::isGpuRenderingEnabled() const
 {
 	// no GPU path with the software driver, nor with a colour scheme - that needs a shader
-	return !DualScreen::isEnabled() && gpuRenderingSupported && colorScheme == ColorScheme::NONE;
+    return (!DualScreen::isEnabled() || DualScreen::gpuCanvasEnabled()) && gpuRenderingSupported && colorScheme == ColorScheme::NONE;
 }
 
 Canvas ScreenHandler::getLayerCanvas(GpuRenderLayer layer)
@@ -1075,45 +1087,130 @@ int ScreenHandler::maxOffscreenCanvasSize() const
 
 void ScreenHandler::updateScreenTexture()
 {
-	// A window change SDL applied late leaves the buffers sized for the previous window,
-	// which the renderer then letterboxes into the current one. Events alone do not catch
-	// every such case, so the size is reconciled once per frame instead.
-	if(screen != nullptr && getRenderResolution() != buffersRenderResolution)
-	{
-		ENGINE->onScreenResize(true, true);
-		return;
-	}
+    if(screen != nullptr && getRenderResolution() != buffersRenderResolution)
+    {
+        ENGINE->onScreenResize(true, true);
+        return;
+    }
 
-	// windows drew straight into screenTarget, so there is no surface to upload
-	if(isGpuRenderingEnabled())
-		return;
+    if(isGpuRenderingEnabled())
+        return;
 
-	if(colorScheme == ColorScheme::NONE)
-	{
-		const bool dualScreen = DualScreen::isEnabled();
-		const int sourceY = dualScreen ? DualScreen::PAGE_HEIGHT : 0;
-		const int uploadHeight = dualScreen ? std::min(DualScreen::PAGE_HEIGHT, screen->h - sourceY) : screen->h;
-		const SDL_Rect destination{0, 0, screen->w, uploadHeight};
-		const auto * source = static_cast<const uint8_t *>(screen->pixels) + static_cast<size_t>(sourceY) * screen->pitch;
-		SDL_UpdateTexture(screenTexture, dualScreen ? &destination : nullptr, source, screen->pitch);
-		return;
-	}
+    // Rotate away from textures submitted in the previous frames. LockTexture gives SDL
+    // the complete destination pitch, so row copies never assume tightly packed GPU memory.
+    const size_t previousIndex = screenTextureIndex;
+    SDL_Texture * previousTexture = screenTexture;
+    const size_t textureRingSize = DualScreen::isEnabled() ? screenTextures.size() : 1;
+    screenTextureIndex = (screenTextureIndex + 1) % textureRingSize;
+    screenTexture = screenTextures[screenTextureIndex];
 
-	SDL_Surface * screenScheme = SDL_DuplicateSurface(screen);
-	const bool dualScreen = DualScreen::isEnabled();
-	const int sourceY = dualScreen ? DualScreen::PAGE_HEIGHT : 0;
-	const int uploadHeight = dualScreen ? std::min(DualScreen::PAGE_HEIGHT, screen->h - sourceY) : screen->h;
-	const Rect conversionArea(0, sourceY, screen->w, uploadHeight);
-	if(colorScheme == ColorScheme::GRAYSCALE)
-		CSDL_Ext::convertToGrayscale(screenScheme, conversionArea);
-	else if(colorScheme == ColorScheme::H2_SCHEME)
-		CSDL_Ext::convertToH2Scheme(screenScheme, conversionArea);
-	const SDL_Rect destination{0, 0, screen->w, uploadHeight};
-	const auto * source = static_cast<const uint8_t *>(screenScheme->pixels) + static_cast<size_t>(sourceY) * screenScheme->pitch;
-	SDL_UpdateTexture(screenTexture, dualScreen ? &destination : nullptr, source, screenScheme->pitch);
-	SDL_DestroySurface(screenScheme);
+    const bool dualScreen = DualScreen::isEnabled();
+    const int sourceY = dualScreen ? DualScreen::PAGE_HEIGHT : 0;
+    const int uploadHeight = dualScreen ? std::min(DualScreen::PAGE_HEIGHT, screen->h - sourceY) : screen->h;
+    const SDL_Rect destination{0, 0, screen->w, uploadHeight};
+    const size_t rowBytes = static_cast<size_t>(screen->w) * 4;
+
+    using Clock = std::chrono::steady_clock;
+    static auto reportStart = Clock::now();
+    static uint64_t uploads = 0;
+    static uint64_t lockFailures = 0;
+    static double lockTotalMs = 0.0;
+    static double copyTotalMs = 0.0;
+    static double unlockTotalMs = 0.0;
+    static int lastReportedPitch = -1;
+    static bool lockFallbackWarned = false;
+
+    const auto uploadSurface = [&](SDL_Surface * sourceSurface, int firstSourceRow)
+    {
+        void * lockedPixels = nullptr;
+        int lockedPitch = 0;
+        const auto lockStart = Clock::now();
+        if (!SDL_LockTexture(screenTexture, dualScreen ? &destination : nullptr, &lockedPixels, &lockedPitch))
+        {
+            ++lockFailures;
+            if (!lockFallbackWarned)
+            {
+                logGlobal->warn("Dual-screen V10: SDL_LockTexture failed, trying SDL_UpdateTexture fallback: %s", SDL_GetError());
+                lockFallbackWarned = true;
+            }
+            const auto * fallbackSource = static_cast<const uint8_t *>(sourceSurface->pixels) + static_cast<size_t>(firstSourceRow) * sourceSurface->pitch;
+            const auto fallbackStart = Clock::now();
+            const bool fallbackOk = SDL_UpdateTexture(screenTexture, dualScreen ? &destination : nullptr, fallbackSource, sourceSurface->pitch);
+            const auto fallbackEnd = Clock::now();
+            copyTotalMs += std::chrono::duration<double, std::milli>(fallbackEnd - fallbackStart).count();
+            if (fallbackOk)
+                ++uploads;
+            return fallbackOk;
+        }
+        const auto copyStart = Clock::now();
+        if (lockedPitch != lastReportedPitch)
+        {
+            logGlobal->info("Dual-screen V10 texture lock: format=%u dimensions=%dx%d pitch=%d row_bytes=%zu",
+                static_cast<unsigned int>(SDL_PIXELFORMAT_ARGB8888), screen->w, uploadHeight, lockedPitch, rowBytes);
+            lastReportedPitch = lockedPitch;
+        }
+        if (lockedPitch < static_cast<int>(rowBytes))
+        {
+            SDL_UnlockTexture(screenTexture);
+            ++lockFailures;
+            return false;
+        }
+        const auto * source = static_cast<const uint8_t *>(sourceSurface->pixels) + static_cast<size_t>(firstSourceRow) * sourceSurface->pitch;
+        auto * target = static_cast<uint8_t *>(lockedPixels);
+        for (int y = 0; y < uploadHeight; ++y)
+            std::memcpy(target + static_cast<size_t>(y) * lockedPitch,
+                source + static_cast<size_t>(y) * sourceSurface->pitch, rowBytes);
+        const auto copyEnd = Clock::now();
+        SDL_UnlockTexture(screenTexture);
+        const auto unlockEnd = Clock::now();
+        lockTotalMs += std::chrono::duration<double, std::milli>(copyStart - lockStart).count();
+        copyTotalMs += std::chrono::duration<double, std::milli>(copyEnd - copyStart).count();
+        unlockTotalMs += std::chrono::duration<double, std::milli>(unlockEnd - copyEnd).count();
+        ++uploads;
+        return true;
+    };
+
+    bool uploaded = false;
+    if(colorScheme == ColorScheme::NONE)
+        uploaded = uploadSurface(screen, sourceY);
+    else
+    {
+        SDL_Surface * screenScheme = SDL_DuplicateSurface(screen);
+        if (screenScheme)
+        {
+            const Rect conversionArea(0, sourceY, screen->w, uploadHeight);
+            if(colorScheme == ColorScheme::GRAYSCALE)
+                CSDL_Ext::convertToGrayscale(screenScheme, conversionArea);
+            else if(colorScheme == ColorScheme::H2_SCHEME)
+                CSDL_Ext::convertToH2Scheme(screenScheme, conversionArea);
+            uploaded = uploadSurface(screenScheme, sourceY);
+            SDL_DestroySurface(screenScheme);
+        }
+    }
+
+    if (!uploaded)
+    {
+        // Keep presenting the last complete texture rather than a partially locked buffer.
+        screenTextureIndex = previousIndex;
+        screenTexture = previousTexture;
+    }
+
+    const auto now = Clock::now();
+    const double elapsed = std::chrono::duration<double>(now - reportStart).count();
+    if (elapsed >= 5.0)
+    {
+        const double divisor = std::max(1.0, static_cast<double>(uploads));
+        logGlobal->info("Dual-screen V10 texture upload (%.1fs): uploads=%llu lock_avg=%.2f ms copy_avg=%.2f ms unlock_avg=%.2f ms lock_failures=%llu triple_buffer=3", elapsed,
+            static_cast<unsigned long long>(uploads), lockTotalMs / divisor, copyTotalMs / divisor, unlockTotalMs / divisor,
+            static_cast<unsigned long long>(lockFailures));
+        reportStart = now;
+        uploads = 0;
+        lockFailures = 0;
+        lockTotalMs = 0.0;
+        copyTotalMs = 0.0;
+        unlockTotalMs = 0.0;
+    }
 }
-
 void ScreenHandler::flushRenderCommands()
 {
 	SDL_FlushRenderer(GpuResources::get().renderer());

@@ -1,4 +1,4 @@
-﻿/*
+/*
  * SDLImage.cpp, part of VCMI engine
  *
  * Authors: listed in file AUTHORS in main folder
@@ -28,6 +28,7 @@
 #include "lib/texts/TextOperations.h"
 
 #include <tbb/parallel_for.h>
+#include <chrono>
 
 #include <SDL3_image/SDL_image.h>
 #include <SDL3/SDL_render.h>
@@ -96,7 +97,107 @@ SDLImageShared::SDLImageShared(const ImagePath & filename, bool optimizeImage)
 	}
 }
 
-void SDLImageShared::scaledDraw(SDL_Surface * where, SDL_Palette * palette, const Point & scaleTo, const Point & dest, const Rect * src, const ColorRGBA & colorMultiplier, uint8_t alpha, EImageBlitMode mode) const
+SDL_Surface * SDLImageShared::getConvertedSurface(SDL_Palette * palette, uint32_t format) const
+{
+    using Clock = std::chrono::steady_clock;
+    static thread_local auto reportStart = Clock::now();
+    static thread_local uint64_t calls = 0;
+    static thread_local uint64_t hits = 0;
+    static thread_local uint64_t misses = 0;
+    static thread_local double conversionTotalMs = 0.0;
+    static thread_local double conversionMaxMs = 0.0;
+    const auto report = [&]()
+    {
+        ++calls;
+        if ((calls & 127u) != 0)
+            return;
+        const auto now = Clock::now();
+        const double elapsed = std::chrono::duration<double>(now - reportStart).count();
+        if (elapsed < 5.0)
+            return;
+        const double divisor = std::max(1.0, static_cast<double>(misses));
+        logGlobal->info("Dual-screen V10 sprite cache (%.1fs): hits=%llu misses=%llu convert_avg=%.2f max=%.2f ms",
+            elapsed, static_cast<unsigned long long>(hits), static_cast<unsigned long long>(misses),
+            conversionTotalMs / divisor, conversionMaxMs);
+        reportStart = now;
+        calls = hits = misses = 0;
+        conversionTotalMs = conversionMaxMs = 0.0;
+    };
+
+    if (!surf)
+        return nullptr;
+
+    SDL_Palette * sourcePalette = CSDL_Ext::getPalette(surf);
+    SDL_Palette * effectivePalette = sourcePalette ? (palette ? palette : sourcePalette) : nullptr;
+    const uint32_t paletteVersion = effectivePalette ? effectivePalette->version : 0;
+    const uint32_t sourcePaletteVersion = sourcePalette ? sourcePalette->version : 0;
+    const uint64_t stamp = ++convertedSurfaceClock;
+
+    for (auto & entry : convertedSurfaces)
+    {
+        if (entry.surface && entry.palette == effectivePalette &&
+            entry.paletteVersion == paletteVersion &&
+            entry.sourcePaletteVersion == sourcePaletteVersion && entry.format == format)
+        {
+            entry.useStamp = stamp;
+            ++hits;
+            report();
+            return entry.surface;
+        }
+    }
+
+    ++misses;
+    const auto conversionStart = Clock::now();
+    SDL_Surface * paletteCopy = SDL_DuplicateSurface(surf);
+    if (!paletteCopy)
+    {
+        report();
+        return nullptr;
+    }
+    if (effectivePalette && !SDL_SetSurfacePalette(paletteCopy, effectivePalette))
+    {
+        SDL_DestroySurface(paletteCopy);
+        const double failedMs = std::chrono::duration<double, std::milli>(Clock::now() - conversionStart).count();
+        conversionTotalMs += failedMs;
+        conversionMaxMs = std::max(conversionMaxMs, failedMs);
+        report();
+        return nullptr;
+    }
+
+    SDL_Surface * converted = SDL_ConvertSurface(paletteCopy, static_cast<SDL_PixelFormat>(format));
+    SDL_DestroySurface(paletteCopy);
+    const double conversionMs = std::chrono::duration<double, std::milli>(Clock::now() - conversionStart).count();
+    conversionTotalMs += conversionMs;
+    conversionMaxMs = std::max(conversionMaxMs, conversionMs);
+    if (!converted)
+    {
+        report();
+        return nullptr;
+    }
+
+    auto victim = convertedSurfaces.begin();
+    for (auto it = convertedSurfaces.begin(); it != convertedSurfaces.end(); ++it)
+    {
+        if (!it->surface)
+        {
+            victim = it;
+            break;
+        }
+        if (it->useStamp < victim->useStamp)
+            victim = it;
+    }
+
+    if (victim->surface)
+        SDL_DestroySurface(victim->surface);
+    victim->surface = converted;
+    victim->palette = effectivePalette;
+    victim->paletteVersion = paletteVersion;
+    victim->sourcePaletteVersion = sourcePaletteVersion;
+    victim->format = format;
+    victim->useStamp = stamp;
+    report();
+    return victim->surface;
+}void SDLImageShared::scaledDraw(SDL_Surface * where, SDL_Palette * palette, const Point & scaleTo, const Point & dest, const Rect * src, const ColorRGBA & colorMultiplier, uint8_t alpha, EImageBlitMode mode) const
 {
 	if(upscalingInProgress)
 		throw std::runtime_error("Attempt to access images that is still being loaded!");
@@ -131,32 +232,26 @@ void SDLImageShared::scaledDraw(SDL_Surface * where, SDL_Palette * palette, cons
 
 	destShift += dest;
 
-	SDL_SetSurfaceColorMod(surf, colorMultiplier.r, colorMultiplier.g, colorMultiplier.b);
-	SDL_SetSurfaceAlphaMod(surf, alpha);
+    SDL_Surface * drawSurface = getConvertedSurface(palette, static_cast<uint32_t>(where->format));
+    if (!drawSurface)
+    {
+        logGlobal->warn("V10: palette surface conversion failed for '%s' (%dx%d): %s", sourceName, surf->w, surf->h, SDL_GetError());
+        return;
+    }
 
-	if (alpha != SDL_ALPHA_OPAQUE || (mode != EImageBlitMode::OPAQUE && CSDL_Ext::getFormat(surf)->Amask != 0))
-		SDL_SetSurfaceBlendMode(surf, SDL_BLENDMODE_BLEND);
-	else
-		SDL_SetSurfaceBlendMode(surf, SDL_BLENDMODE_NONE);
+    SDL_SetSurfaceColorMod(drawSurface, colorMultiplier.r, colorMultiplier.g, colorMultiplier.b);
+    SDL_SetSurfaceAlphaMod(drawSurface, alpha);
+    if (alpha != SDL_ALPHA_OPAQUE || (mode != EImageBlitMode::OPAQUE && CSDL_Ext::getFormat(drawSurface)->Amask != 0))
+        SDL_SetSurfaceBlendMode(drawSurface, SDL_BLENDMODE_BLEND);
+    else
+        SDL_SetSurfaceBlendMode(drawSurface, SDL_BLENDMODE_NONE);
 
-	if (palette && CSDL_Ext::getPalette(surf))
-		SDL_SetSurfacePalette(surf, palette);
+    SDL_Rect srcRect = CSDL_Ext::toSDL(sourceRect);
+    SDL_Rect dstRect = CSDL_Ext::toSDL(Rect(destShift, destScale));
 
-	SDL_Rect srcRect = CSDL_Ext::toSDL(sourceRect);
-	SDL_Rect dstRect = CSDL_Ext::toSDL(Rect(destShift, destScale));
-
-	if (sourceRect.dimensions() * scaleTo / dimensions() != destScale)
-		logGlobal->info("???");
-
-	SDL_Surface * tempSurface = SDL_ConvertSurface(surf, where->format);
-	bool result = SDL_BlitSurfaceScaled(tempSurface, &srcRect, where, &dstRect, SDL_SCALEMODE_NEAREST);
-
-	SDL_DestroySurface(tempSurface);
-	if (!result)
-		logGlobal->error("SDL_BlitSurfaceScaled failed! %s", SDL_GetError());
-
-	if (CSDL_Ext::getPalette(surf))
-		SDL_SetSurfacePalette(surf, originalPalette);
+    bool result = SDL_BlitSurfaceScaled(drawSurface, &srcRect, where, &dstRect, SDL_SCALEMODE_NEAREST);
+    if (!result)
+        logGlobal->error("SDL_BlitSurfaceScaled failed! %s", SDL_GetError());
 }
 
 void SDLImageShared::dropTexture() const
@@ -190,13 +285,16 @@ SDL_Texture * SDLImageShared::getTexture(SDL_Palette * palette) const
 
 	dropTexture();
 
-	if(effectivePalette)
-		SDL_SetSurfacePalette(surf, palette);
-
-	texture = SDL_CreateTextureFromSurface(renderer, surf);
-
-	if(CSDL_Ext::getPalette(surf))
-		SDL_SetSurfacePalette(surf, originalPalette);
+    SDL_Surface * textureSource = SDL_DuplicateSurface(surf);
+    if (textureSource)
+    {
+        if (effectivePalette && !SDL_SetSurfacePalette(textureSource, effectivePalette))
+            logGlobal->warn("V10: failed to apply texture palette for '%s': %s", sourceName, SDL_GetError());
+        texture = SDL_CreateTextureFromSurface(renderer, textureSource);
+        SDL_DestroySurface(textureSource);
+    }
+    else
+        texture = nullptr;
 
 	if(texture == nullptr)
 		logGlobal->error("Failed to create texture from image '%s' (%dx%d)! %s", sourceName, surf->w, surf->h, SDL_GetError());
@@ -320,28 +418,23 @@ void SDLImageShared::draw(SDL_Surface * where, SDL_Palette * palette, const Poin
 
 	destShift += dest;
 
-	SDL_SetSurfaceColorMod(surf, colorMultiplier.r, colorMultiplier.g, colorMultiplier.b);
-	SDL_SetSurfaceAlphaMod(surf, alpha);
+    SDL_Surface * drawSurface = getConvertedSurface(palette, static_cast<uint32_t>(surf->format));
+    if (!drawSurface)
+    {
+        logGlobal->warn("V10: palette surface cache creation failed for '%s' (%dx%d): %s", sourceName, surf->w, surf->h, SDL_GetError());
+        return;
+    }
+    SDL_SetSurfaceColorMod(drawSurface, colorMultiplier.r, colorMultiplier.g, colorMultiplier.b);
+    SDL_SetSurfaceAlphaMod(drawSurface, alpha);
+    if (alpha != SDL_ALPHA_OPAQUE || (mode != EImageBlitMode::OPAQUE && CSDL_Ext::getFormat(drawSurface)->Amask != 0))
+        SDL_SetSurfaceBlendMode(drawSurface, SDL_BLENDMODE_BLEND);
+    else
+        SDL_SetSurfaceBlendMode(drawSurface, SDL_BLENDMODE_NONE);
 
-	if (alpha != SDL_ALPHA_OPAQUE || (mode != EImageBlitMode::OPAQUE && CSDL_Ext::getFormat(surf)->Amask != 0))
-		SDL_SetSurfaceBlendMode(surf, SDL_BLENDMODE_BLEND);
-	else
-		SDL_SetSurfaceBlendMode(surf, SDL_BLENDMODE_NONE);
-
-	if (palette && CSDL_Ext::getPalette(surf))
-		SDL_SetSurfacePalette(surf, palette);
-
-	if(CSDL_Ext::getPalette(surf) && mode != EImageBlitMode::OPAQUE && mode != EImageBlitMode::COLORKEY)
-	{
-		CSDL_Ext::blit8bppAlphaTo24bpp(surf, sourceRect, where, destShift, alpha);
-	}
-	else
-	{
-		CSDL_Ext::blitSurface(surf, sourceRect, where, destShift);
-	}
-
-	if (CSDL_Ext::getPalette(surf))
-		SDL_SetSurfacePalette(surf, originalPalette);
+    if(CSDL_Ext::getPalette(drawSurface) && mode != EImageBlitMode::OPAQUE && mode != EImageBlitMode::COLORKEY)
+        CSDL_Ext::blit8bppAlphaTo24bpp(drawSurface, sourceRect, where, destShift, alpha);
+    else
+        CSDL_Ext::blitSurface(drawSurface, sourceRect, where, destShift);
 }
 
 void SDLImageShared::optimizeSurface()
@@ -435,12 +528,26 @@ size_t SDLImageShared::bytesUsed() const
 	// would let the budget govern half of what an image really costs - and for a palette image,
 	// where the surface is a quarter of the texture, closer to a fifth.
 	size_t textureBytes = 0;
-	if(texture != nullptr)
-		textureBytes = static_cast<size_t>(surf->w) * surf->h * 4;
+    if(texture != nullptr)
+        textureBytes = static_cast<size_t>(surf->w) * surf->h * 4;
+    size_t convertedBytes = 0;
+    for (const auto & entry : convertedSurfaces)
+        if (entry.surface)
+            convertedBytes += static_cast<size_t>(entry.surface->h) * entry.surface->pitch;
 
-	return pixelBytes + paletteBytes + textureBytes + sizeof(SDLImageShared);
+    return pixelBytes + paletteBytes + textureBytes + convertedBytes + sizeof(SDLImageShared);
 }
 
+void SDLImageShared::releaseTemporaryCache() const
+{
+    for (auto & entry : convertedSurfaces)
+    {
+        if (entry.surface)
+            SDL_DestroySurface(entry.surface);
+        entry = ConvertedSurfaceEntry{};
+    }
+    convertedSurfaceClock = 0;
+}
 bool SDLImageShared::isLoading() const
 {
 	return upscalingInProgress;
@@ -681,7 +788,8 @@ void SDLImageShared::savePalette()
 
 SDLImageShared::~SDLImageShared()
 {
-	dropTexture();
+    releaseTemporaryCache();
+    dropTexture();
 	SDL_DestroySurface(surf);
 	if (originalPalette)
 		SDL_DestroyPalette(originalPalette);

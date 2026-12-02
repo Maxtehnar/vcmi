@@ -50,7 +50,10 @@ public:
 
 	/// true if the second display is available and dual mode was requested by the Java side
 	static bool isEnabled();
-	static void setEnabled(bool enabled);
+static void setEnabled(bool enabled);
+	/// Opt-in experimental GPU canvas path. Disabled by default; enable with dualscreen.gpu.on.
+	static bool gpuCanvasEnabled();
+	static void setGpuCanvasEnabled(bool enabled);
 
 	/// size of the panel area in canvas units (what the real touches of the main window cover)
 	static int panelWidth();

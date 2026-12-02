@@ -9,6 +9,9 @@
  */
 #pragma once
 
+#include <array>
+#include <cstdint>
+
 #include "IImage.h"
 #include "lib/Point.h"
 
@@ -52,10 +55,25 @@ class SDLImageShared final : public ISharedImage, public std::enable_shared_from
 	/// changes - SDL_Palette::version is what actually tells a stale build from a current one.
 	mutable SDL_Palette * texturePalette = nullptr;
 	mutable uint32_t texturePaletteVersion = 0;
-	mutable uint32_t textureGeneration = 0;
+    mutable uint32_t textureGeneration = 0;
+
+    /// Small LRU of surfaces converted for recent palettes and destination formats. Cities and
+    /// hero windows commonly alternate several player palettes for the same source sprite.
+    struct ConvertedSurfaceEntry
+    {
+        SDL_Surface * surface = nullptr;
+        SDL_Palette * palette = nullptr; // identity only; surface owns its attached palette reference
+        uint32_t paletteVersion = 0;
+        uint32_t sourcePaletteVersion = 0;
+        uint32_t format = 0;
+        uint64_t useStamp = 0;
+    };
+    mutable std::array<ConvertedSurfaceEntry, 4> convertedSurfaces{};
+    mutable uint64_t convertedSurfaceClock = 0;
 
 	/// Frees the cached texture unless the renderer that owned it is already gone
-	void dropTexture() const;
+    void dropTexture() const;
+    SDL_Surface * getConvertedSurface(SDL_Palette * palette, uint32_t format) const;
 
 	// Keep the original palette, in order to do color switching operation
 	void savePalette();
@@ -92,7 +110,8 @@ public:
 	Rect contentRect() const override;
 
 	bool isLoading() const override;
-	size_t bytesUsed() const override;
+    size_t bytesUsed() const override;
+    void releaseTemporaryCache() const override;
 	void setAsyncUpscale(bool on) override;
 	bool getAsyncUpscale() const override;
 

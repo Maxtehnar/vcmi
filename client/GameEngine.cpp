@@ -134,9 +134,30 @@ void GameEngine::fakeMouseMove()
 		}
 
 		lastFrameRendered = now;
-		updateFrame();
-		screenHandlerInstance->presentScreenTexture();
-		framerate().framerateDelay(); // holds a constant FPS
+        updateFrame();
+        const auto v10PresentStart = std::chrono::steady_clock::now();
+        screenHandlerInstance->presentScreenTexture();
+        const double v10PresentMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - v10PresentStart).count();
+        static auto v10PresentReportStart = std::chrono::steady_clock::now();
+        static uint64_t v10PresentCalls = 0;
+        static double v10PresentTotalMs = 0.0;
+        static double v10PresentMaxMs = 0.0;
+        ++v10PresentCalls;
+        v10PresentTotalMs += v10PresentMs;
+        v10PresentMaxMs = std::max(v10PresentMaxMs, v10PresentMs);
+        const auto v10PresentNow = std::chrono::steady_clock::now();
+        const double v10PresentElapsed = std::chrono::duration<double>(v10PresentNow - v10PresentReportStart).count();
+        if (v10PresentElapsed >= 5.0)
+        {
+            logGlobal->info("Dual-screen V10 present stage (%.1fs): calls=%llu avg=%.2f max=%.2f ms",
+                v10PresentElapsed, static_cast<unsigned long long>(v10PresentCalls),
+                v10PresentTotalMs / std::max(1.0, static_cast<double>(v10PresentCalls)), v10PresentMaxMs);
+            v10PresentReportStart = v10PresentNow;
+            v10PresentCalls = 0;
+            v10PresentTotalMs = 0.0;
+            v10PresentMaxMs = 0.0;
+        }
+        framerate().framerateDelay(); // holds a constant FPS
 	}
 }
 
@@ -154,12 +175,42 @@ void GameEngine::updateFrame()
 	// before the redraw, so that a window that was only covered can reclaim its layer
 	screenHandlerInstance->clearReleasedLayers();
 
-	windows().simpleRedraw();
+    using Clock = std::chrono::steady_clock;
+    static auto v10ReportStart = Clock::now();
+    static uint64_t v10Frames = 0;
+    static double redrawTotalMs = 0.0;
+    static double uploadTotalMs = 0.0;
+    static double redrawMaxMs = 0.0;
+    static double uploadMaxMs = 0.0;
 
-	if (settings["video"]["performanceOverlay"]["show"].Bool())
-		drawPerformanceOverlay();
+    const auto redrawStart = Clock::now();
+    windows().simpleRedraw();
+    const double redrawMs = std::chrono::duration<double, std::milli>(Clock::now() - redrawStart).count();
+    redrawTotalMs += redrawMs;
+    redrawMaxMs = std::max(redrawMaxMs, redrawMs);
 
-	screenHandlerInstance->updateScreenTexture();
+    if (settings["video"]["performanceOverlay"]["show"].Bool())
+        drawPerformanceOverlay();
+
+    const auto uploadStart = Clock::now();
+    screenHandlerInstance->updateScreenTexture();
+    const double uploadMs = std::chrono::duration<double, std::milli>(Clock::now() - uploadStart).count();
+    uploadTotalMs += uploadMs;
+    uploadMaxMs = std::max(uploadMaxMs, uploadMs);
+    ++v10Frames;
+
+    const auto reportNow = Clock::now();
+    const double reportSeconds = std::chrono::duration<double>(reportNow - v10ReportStart).count();
+    if (reportSeconds >= 5.0)
+    {
+        const double divisor = std::max(1.0, static_cast<double>(v10Frames));
+        logGlobal->info("Dual-screen V10 frame stages (%.1fs): frames=%llu window_redraw_avg=%.2f max=%.2f ms texture_upload_avg=%.2f max=%.2f ms",
+            reportSeconds, static_cast<unsigned long long>(v10Frames), redrawTotalMs / divisor, redrawMaxMs,
+            uploadTotalMs / divisor, uploadMaxMs);
+        v10ReportStart = reportNow;
+        v10Frames = 0;
+        redrawTotalMs = uploadTotalMs = redrawMaxMs = uploadMaxMs = 0.0;
+    }
 
 	windows().onFrameRendered();
 	ENGINE->cursor().update();

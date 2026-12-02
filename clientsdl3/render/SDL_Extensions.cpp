@@ -29,10 +29,26 @@
 #include <SDL3/SDL_render.h>
 #include <SDL3/SDL_surface.h>
 #include <SDL3/SDL_thread.h>
+#include <array>
 
 const SDL_PixelFormatDetails * CSDL_Ext::getFormat(const SDL_Surface * surface)
 {
-	return SDL_GetPixelFormatDetails(surface->format);
+    struct FormatCacheEntry
+    {
+        uint32_t format = 0;
+        const SDL_PixelFormatDetails * details = nullptr;
+    };
+    // SDL's own format registry is hash-backed. A tiny thread-local direct-mapped cache
+    // removes that lookup from the hot per-sprite blit path without cross-thread locking.
+    static thread_local std::array<FormatCacheEntry, 8> cache{};
+    const uint32_t format = static_cast<uint32_t>(surface->format);
+    FormatCacheEntry & entry = cache[format % cache.size()];
+    if (entry.details && entry.format == format)
+        return entry.details;
+    const SDL_PixelFormatDetails * details = SDL_GetPixelFormatDetails(surface->format);
+    entry.format = format;
+    entry.details = details;
+    return details;
 }
 
 int CSDL_Ext::getBytesPerPixel(const SDL_Surface * surface)

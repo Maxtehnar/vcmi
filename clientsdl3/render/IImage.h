@@ -140,7 +140,9 @@ public:
 	virtual bool isLoading() const = 0;
 
 	/// Estimated memory footprint, for cache accounting
-	virtual size_t bytesUsed() const = 0;
+    virtual size_t bytesUsed() const = 0;
+    /// Drops renderer-thread-only temporary conversion caches when the owning image cache is evicted.
+    virtual void releaseTemporaryCache() const {}
 
 	/// When disabled upscaling needs to be done in sync (e.g. because there is no 1x base image)
 	virtual void setAsyncUpscale(bool on) = 0;

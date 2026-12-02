@@ -417,7 +417,18 @@ void ScalableImageShared::releaseMemory()
 	// The source at scale 1 stays: everything else is generated from it, and dropping it would
 	// turn a rebuild into a file decode. The rest - upscales, mirrored copies, player colours,
 	// grayscale - is what actually weighs, and it can all be made again.
-	std::shared_ptr<const ISharedImage> source = scaled[1].body[0];
+    // Drop cached palette/format conversions from every generated variant before evicting it.
+    // These are cheap to rebuild and can otherwise keep several copies of city/UI sprites alive.
+    for (const ScaledImage & variant : scaled)
+    {
+        for (const auto & group : {variant.shadow, variant.body, variant.overlay, variant.bodyGrayscale})
+            for (const auto & image : group)
+                if (image) image->releaseTemporaryCache();
+        for (const auto & image : variant.playerColored)
+            if (image) image->releaseTemporaryCache();
+    }
+
+    std::shared_ptr<const ISharedImage> source = scaled[1].body[0];
 
 	for(ScaledImage & variant : scaled)
 		variant = ScaledImage{};

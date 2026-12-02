@@ -36,6 +36,9 @@ import eu.vcmi.vcmi.util.Log;
 public final class DualScreenBridge
 {
     private static final String DISABLE_MARKER = "dualscreen.off";
+    // Create this empty file beside dualscreen.off to A/B test the GPU canvas path.
+    // Default (file absent) is the software renderer for stability.
+    private static final String GPU_MARKER = "dualscreen.gpu.on";
 
     // native action codes, keep in sync with DualScreenJni.cpp
     private static final int MOTION = 0;
@@ -47,6 +50,8 @@ public final class DualScreenBridge
     private static final int MIDDLE_UP = 6;
 
     private static native void nativeSetEnabled(boolean enabled);
+
+    private static native void nativeSetGpuCanvasEnabled(boolean enabled);
 
     private static native void nativeSetSecondarySurface(Surface surface);
 
@@ -72,9 +77,14 @@ public final class DualScreenBridge
             if (dir != null && new File(dir, DISABLE_MARKER).exists())
             {
                 Log.i(DualScreenBridge.class, "dual screen disabled by " + DISABLE_MARKER);
+                nativeSetGpuCanvasEnabled(false);
                 nativeSetEnabled(false);
                 return;
             }
+
+            final boolean gpuCanvas = dir != null && new File(dir, GPU_MARKER).exists();
+            nativeSetGpuCanvasEnabled(gpuCanvas);
+            Log.i(DualScreenBridge.class, "dual screen GPU canvas experiment: " + (gpuCanvas ? "enabled" : "disabled (software renderer)"));
 
             final DisplayManager manager = (DisplayManager) activity.getSystemService(Context.DISPLAY_SERVICE);
             final int currentId = currentDisplayId(activity);
