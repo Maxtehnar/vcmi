@@ -54,6 +54,7 @@
 #include "../../lib/spells/ISpellMechanics.h"
 #include "../../lib/spells/Problem.h"
 #include "../../lib/spells/CSpell.h"
+#include "../render/DualScreen.h"
 
 
 std::shared_ptr<AdventureMapInterface> adventureInt;
@@ -67,8 +68,8 @@ AdventureMapInterface::AdventureMapInterface():
 {
 	OBJECT_CONSTRUCTION;
 	pos.x = pos.y = 0;
-	pos.w = ENGINE->screenDimensions().x;
-	pos.h = ENGINE->screenDimensions().y;
+	pos.w = ENGINE->canvasDimensions().x;
+	pos.h = ENGINE->canvasDimensions().y;
 
 	shortcuts = std::make_shared<AdventureMapShortcuts>(*this);
 
@@ -260,23 +261,27 @@ void AdventureMapInterface::handleMapScrollingUpdate(uint32_t timePassed)
 	Point cursorPosition = ENGINE->getCursorPosition();
 	Point scrollDirection;
 
-	if (cursorPosition.x < borderScrollWidth)
+	const bool cursorOnFirstPage = cursorPosition.y < ENGINE->screenDimensions().y;
+
+	if (cursorPosition.x < borderScrollWidth && cursorOnFirstPage)
 		scrollDirection.x = -1;
 
-	if (cursorPosition.x > ENGINE->screenDimensions().x - borderScrollWidth)
+	if (cursorPosition.x > ENGINE->screenDimensions().x - borderScrollWidth && cursorOnFirstPage)
 		scrollDirection.x = +1;
 
 	if (cursorPosition.y < borderScrollWidth)
 		scrollDirection.y = -1;
 
-	if (cursorPosition.y > ENGINE->screenDimensions().y - borderScrollWidth)
+	// the cursor can also be on the second page in dual screen mode, that is not the map border
+	if (cursorPosition.y > ENGINE->screenDimensions().y - borderScrollWidth && cursorPosition.y < ENGINE->screenDimensions().y)
 		scrollDirection.y = +1;
 
 	Point scrollDelta = scrollDirection * scrollDistance;
 
 	bool cursorInScrollArea = scrollDelta != Point(0,0);
 	bool scrollingActive = cursorInScrollArea && shortcuts->optionMapScrollingActive() && !scrollingWasBlocked;
-	bool scrollingBlocked = ENGINE->isKeyboardCtrlDown() || !settings["adventure"]["borderScroll"].Bool() || !ENGINE->screenHandler().hasFocus();
+	// dual screen: taps on the map screen look like a mouse standing at the edge, so edge scrolling is off there
+	bool scrollingBlocked = ENGINE->isKeyboardCtrlDown() || !settings["adventure"]["borderScroll"].Bool() || !ENGINE->screenHandler().hasFocus() || DualScreen::isEnabled();
 
 	if (!scrollingWasActive && scrollingBlocked)
 	{
@@ -1097,8 +1102,8 @@ void AdventureMapInterface::onScreenResize()
 
 	widget.reset();
 	pos.x = pos.y = 0;
-	pos.w = ENGINE->screenDimensions().x;
-	pos.h = ENGINE->screenDimensions().y;
+	pos.w = ENGINE->canvasDimensions().x;
+	pos.h = ENGINE->canvasDimensions().y;
 
 	widget = std::make_shared<AdventureMapWidget>(shortcuts);
 	widget->getMapView()->onViewMapActivated();

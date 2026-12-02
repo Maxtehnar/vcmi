@@ -38,14 +38,15 @@
 #include "../../lib/filesystem/ResourcePath.h"
 #include "../../lib/entities/ResourceTypeHandler.h"
 #include "../../lib/MapLayerHandler.h"
+#include "../render/DualScreen.h"
 
 AdventureMapWidget::AdventureMapWidget( std::shared_ptr<AdventureMapShortcuts> shortcuts )
 	: shortcuts(shortcuts)
 	, mapLevel(0)
 {
 	pos.x = pos.y = 0;
-	pos.w = ENGINE->screenDimensions().x;
-	pos.h = ENGINE->screenDimensions().y;
+	pos.w = ENGINE->canvasDimensions().x;
+	pos.h = ENGINE->canvasDimensions().y;
 
 	REGISTER_BUILDER("adventureInfobar",            &AdventureMapWidget::buildInfobox             );
 	REGISTER_BUILDER("adventureMapImage",           &AdventureMapWidget::buildMapImage            );
@@ -64,7 +65,13 @@ AdventureMapWidget::AdventureMapWidget( std::shared_ptr<AdventureMapShortcuts> s
 	for (const auto & entry : shortcuts->getShortcuts())
 		addShortcut(entry.shortcut, entry.callback);
 
-	const JsonNode config(JsonPath::builtin(pos.w < pos.h && settings["video"]["allowPortrait"].Bool() ? "config/widgets/adventureMapPortrait.json" : "config/widgets/adventureMap.json"));
+	const char * layoutPath = "config/widgets/adventureMap.json";
+	if(DualScreen::isEnabled())
+		layoutPath = "config/widgets/adventureMapDual.json"; // map on the first screen, panels on the second one
+	else if(pos.w < pos.h && settings["video"]["allowPortrait"].Bool())
+		layoutPath = "config/widgets/adventureMapPortrait.json";
+
+	const JsonNode config(JsonPath::builtin(layoutPath));
 
 	for(const auto & entry : config["options"]["imagesPlayerColored"].Vector())
 		playerColoredImages.push_back(ImagePath::fromJson(entry));

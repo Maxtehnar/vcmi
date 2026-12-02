@@ -32,6 +32,21 @@
 #include <SDL3/SDL_hints.h>
 #include <SDL3/SDL_timer.h>
 #include <SDL3/SDL_touch.h>
+#include "render/DualScreen.h"
+
+namespace
+{
+/// Area (in canvas units) that the normalized coordinates of a touch on the main window cover.
+/// In dual screen mode the window shows the enlarged panel, not the whole screen.
+Point inputAreaSize()
+{
+	if(DualScreen::isEnabled())
+		return Point(DualScreen::panelWidth(), DualScreen::panelHeight());
+
+	return ENGINE->screenDimensions();
+}
+}
+
 
 /// SDL3 replaced the indexed finger accessors with a single array query
 static int countTouchFingers(SDL_TouchID touchID)
@@ -75,7 +90,7 @@ InputSourceTouch::InputSourceTouch()
 
 void InputSourceTouch::handleEventFingerMotion(const SDL_TouchFingerEvent & tfinger)
 {
-	Point screenSize = ENGINE->screenDimensions();
+	Point screenSize = inputAreaSize();
 
 	motionAccumulatedX[tfinger.fingerID] += tfinger.dx;
 	motionAccumulatedY[tfinger.fingerID] += tfinger.dy;
@@ -168,7 +183,7 @@ void InputSourceTouch::handleEventFingerDown(const SDL_TouchFingerEvent & tfinge
 	if (settings["video"]["cursor"].String() == "software" && state != TouchState::RELATIVE_MODE)
 	{
 		int scalingFactor = ENGINE->screenHandler().getScalingFactor();
-		Point screenSize = ENGINE->screenDimensions();
+		Point screenSize = inputAreaSize();
 		Point cursorPosition = Point(tfinger.x * screenSize.x, tfinger.y * screenSize.y) * scalingFactor;
 		ENGINE->cursor().cursorMove(cursorPosition.x, cursorPosition.y);
 	}
@@ -346,7 +361,13 @@ Point InputSourceTouch::convertTouchToMouse(const SDL_TouchFingerEvent & tfinger
 
 Point InputSourceTouch::convertTouchToMouse(float x, float y)
 {
-	return Point(x * ENGINE->screenDimensions().x, y * ENGINE->screenDimensions().y);
+	Point result(x * inputAreaSize().x, y * inputAreaSize().y);
+
+	// the panel starts on the second page of the canvas
+	if(DualScreen::isEnabled())
+		result.y += DualScreen::PAGE_HEIGHT;
+
+	return result;
 }
 
 bool InputSourceTouch::hasTouchInputDevice() const
@@ -389,8 +410,8 @@ void InputSourceTouch::emitPinchEvent(const SDL_TouchFingerEvent & tfinger)
 
 		if (finger && finger->id != tfinger.fingerID)
 		{
-			otherX = finger->x * ENGINE->screenDimensions().x;
-			otherY = finger->y * ENGINE->screenDimensions().y;
+			otherX = finger->x * inputAreaSize().x;
+			otherY = finger->y * inputAreaSize().y;
 			otherFingerFound = true;
 			break;
 		}
@@ -401,10 +422,10 @@ void InputSourceTouch::emitPinchEvent(const SDL_TouchFingerEvent & tfinger)
 	if (!otherFingerFound)
 		return; // should be impossible, but better to avoid weird edge cases
 
-	float thisX = tfinger.x * ENGINE->screenDimensions().x;
-	float thisY = tfinger.y * ENGINE->screenDimensions().y;
-	float deltaX = motionAccumulatedX[tfinger.fingerID] * ENGINE->screenDimensions().x;
-	float deltaY = motionAccumulatedY[tfinger.fingerID] * ENGINE->screenDimensions().y;
+	float thisX = tfinger.x * inputAreaSize().x;
+	float thisY = tfinger.y * inputAreaSize().y;
+	float deltaX = motionAccumulatedX[tfinger.fingerID] * inputAreaSize().x;
+	float deltaY = motionAccumulatedY[tfinger.fingerID] * inputAreaSize().y;
 
 	float oldX = thisX - deltaX - otherX;
 	float oldY = thisY - deltaY - otherY;

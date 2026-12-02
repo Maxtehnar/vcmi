@@ -53,6 +53,8 @@ class ScreenHandler final : public IScreenHandler
 	/// Render target every window draws into while the GPU path is active. Replaces
 	/// uploading `screen` each frame; `screen` stays allocated for screenshots and sizing.
 	SDL_Texture * screenTarget = nullptr;
+	/// dual screen only: the whole tall frame is composed here before it is split between the two displays
+	SDL_Texture * composeTarget = nullptr;
 
 	/// Render targets composited under screenTexture, in GpuRenderLayer order
 	std::array<SDL_Texture *, static_cast<size_t>(GpuRenderLayer::COUNT)> layerTextures = {};
@@ -122,6 +124,8 @@ class ScreenHandler final : public IScreenHandler
 
 	/// Draws the layers and the screen target into the current render target, without cursor
 	void composeFrame() const;
+	/// dual screen replacement of the final part of the frame: sends page 1 to the second display and enlarges the panel
+	void presentDualScreen() const;
 	void destroyScreenBuffers();
 
 	/// Updates state (e.g. position) of game window after resolution/fullscreen change

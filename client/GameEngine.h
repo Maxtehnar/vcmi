@@ -89,7 +89,10 @@ public:
 
 	/// Returns current logical screen dimensions
 	/// May not match size of window if user has UI scaling different from 100%
+	/// Size of the area that windows can use. In dual screen mode this is a single page (one physical screen)
 	Point screenDimensions() const;
+	/// Size of the whole rendering canvas. Differs from screenDimensions() only in dual screen mode
+	Point canvasDimensions() const;
 
 	/// returns true if Alt is currently pressed down
 	bool isKeyboardAltDown() const;

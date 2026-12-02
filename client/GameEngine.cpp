@@ -10,6 +10,7 @@
 #include "StdInc.h"
 #include "GameEngine.h"
 #include "GameLibrary.h"
+#include "render/DualScreen.h"
 #include "Discord.h"
 
 #include "gui/CIntObject.h"
@@ -210,6 +211,16 @@ const Point & GameEngine::getCursorPosition() const
 }
 
 Point GameEngine::screenDimensions() const
+{
+	Point canvas = screenHandlerInstance->getLogicalResolution();
+
+	if(DualScreen::isEnabled())
+		return Point(canvas.x, canvas.y / 2);
+
+	return canvas;
+}
+
+Point GameEngine::canvasDimensions() const
 {
 	return screenHandlerInstance->getLogicalResolution();
 }

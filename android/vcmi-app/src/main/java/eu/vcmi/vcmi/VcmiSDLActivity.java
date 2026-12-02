@@ -80,6 +80,8 @@ public class VcmiSDLActivity extends SDLActivity
     public void loadLibraries()
     {
         LibsLoader.loadClientLibs(this);
+        // has to be known before the native client creates its screen buffers
+        DualScreenBridge.prepare(this);
     }
 
     @Override
@@ -119,11 +121,14 @@ public class VcmiSDLActivity extends SDLActivity
 
         Notifications.createChannels(this);
         startService(new Intent(this, ClientBackgroundService.class));
+
+        DualScreenBridge.show(this);
     }
 
     @Override
     protected void onDestroy()
     {
+        DualScreenBridge.hide();
         unbindServer();
         Notifications.setForeground(this, false);
         Notifications.stopService(this);

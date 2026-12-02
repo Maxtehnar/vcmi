@@ -25,6 +25,7 @@
 #include "Canvas.h"
 #include "SDLImage.h"
 #include "render/IRenderHandler.h"
+#include "render/DualScreen.h"
 
 #include "lib/CConfigHandler.h"
 #include "lib/GameConstants.h"
@@ -152,6 +153,10 @@ int ScreenHandler::getInterfaceScalingPercentage() const
 
 Point ScreenHandler::getPreferredLogicalResolution() const
 {
+	// dual screen: two stacked pages, the same on every device, the window shows only the first one
+	if(DualScreen::isEnabled())
+		return Point(DualScreen::PAGE_WIDTH, DualScreen::PAGE_HEIGHT * 2);
+
 	Point renderResolution = getRenderResolution();
 	double reservedAreaWidth = settings["video"]["reservedWidth"].Float();
 
@@ -171,6 +176,10 @@ Point ScreenHandler::getPreferredLogicalResolution() const
 
 int ScreenHandler::getScalingFactor() const
 {
+	// upscaling filters are not supported on the tall canvas
+	if(DualScreen::isEnabled())
+		return 1;
+
 	switch (upscalingFilter)
 	{
 		case EUpscalingFilter::NONE: return 1;
@@ -511,7 +520,13 @@ void ScreenHandler::initializeScreenBuffers()
 	SDL_Renderer * renderer = GpuResources::get().renderer();
 
 	auto logicalSize = getPreferredLogicalResolution() * getScalingFactor();
-	SDL_SetRenderLogicalPresentation(renderer, logicalSize.x, logicalSize.y, SDL_LOGICAL_PRESENTATION_LETTERBOX);
+	if(DualScreen::isEnabled())
+	{
+		// the window presents the first page only, the second one goes to the second display
+		SDL_SetRenderLogicalPresentation(renderer, logicalSize.x, logicalSize.y / 2, SDL_LOGICAL_PRESENTATION_LETTERBOX);
+	}
+	else
+		SDL_SetRenderLogicalPresentation(renderer, logicalSize.x, logicalSize.y, SDL_LOGICAL_PRESENTATION_LETTERBOX);
 
 	screen = SDL_CreateSurface(logicalSize.x, logicalSize.y, SDL_PIXELFORMAT_ARGB8888);
 	if(nullptr == screen)
@@ -744,6 +759,12 @@ void ScreenHandler::destroyScreenBuffers()
 		screenTarget = nullptr;
 	}
 
+	if(nullptr != composeTarget)
+	{
+		SDL_DestroyTexture(composeTarget);
+		composeTarget = nullptr;
+	}
+
 	for(SDL_Texture *& layer : layerTextures)
 	{
 		if(nullptr != layer)
@@ -823,6 +844,20 @@ void ScreenHandler::initializeLayerTextures(const Point & logicalSize)
 	SDL_SetRenderDrawColor(renderer, 0, 0, 0, 0);
 	SDL_RenderClear(renderer);
 	SDL_SetRenderTarget(renderer, nullptr);
+
+	if(DualScreen::isEnabled())
+	{
+		// the tall frame is composed here, then the first page is read back for the second display
+		composeTarget = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_TARGET, logicalSize.x, logicalSize.y);
+
+		if(nullptr == composeTarget)
+		{
+			logGlobal->error("Unable to create the dual screen render target: %s", SDL_GetError());
+			return;
+		}
+
+		SDL_SetTextureBlendMode(composeTarget, SDL_BLENDMODE_NONE);
+	}
 
 	gpuRenderingSupported = true;
 	logGlobal->info("GPU rendering enabled, using driver '%s'", driver);
@@ -1023,7 +1058,11 @@ void ScreenHandler::presentScreenTexture()
 		GpuResources::get().processPendingTextureDestruction();
 	}
 
-	composeFrame();
+	if(DualScreen::isEnabled())
+		presentDualScreen();
+	else
+		composeFrame();
+
 	ENGINE->cursor().render();
 	SDL_RenderPresent(renderer);
 }
@@ -1068,6 +1107,66 @@ void ScreenHandler::composeFrame() const
 	}
 
 	SDL_RenderTexture(renderer, isGpuRenderingEnabled() ? screenTarget : screenTexture, nullptr, nullptr);
+}
+
+void ScreenHandler::presentDualScreen() const
+{
+	SDL_Renderer * renderer = GpuResources::get().renderer();
+
+	// the control panel part of the tall canvas, enlarged to fill the whole window
+	const SDL_FRect panel = {
+		0.f,
+		static_cast<float>(DualScreen::PAGE_HEIGHT),
+		static_cast<float>(DualScreen::PAGE_WIDTH) / DualScreen::PANEL_SCALE,
+		static_cast<float>(DualScreen::PAGE_HEIGHT) / DualScreen::PANEL_SCALE
+	};
+
+	if(composeTarget != nullptr)
+	{
+		// GPU path: compose the whole tall frame off screen first
+		SDL_SetRenderTarget(renderer, composeTarget);
+		composeFrame();
+
+		if(DualScreen::secondaryDue())
+		{
+			// first page goes to the second display
+			const SDL_Rect firstPage = {0, 0, DualScreen::PAGE_WIDTH, DualScreen::PAGE_HEIGHT};
+			SDL_Surface * pixels = SDL_RenderReadPixels(renderer, &firstPage);
+
+			if(pixels != nullptr)
+			{
+				SDL_Surface * converted = nullptr;
+				DualScreen::PixelOrder order = DualScreen::PixelOrder::ARGB8888;
+
+				if(pixels->format == SDL_PIXELFORMAT_ABGR8888)
+					order = DualScreen::PixelOrder::ABGR8888;
+				else if(pixels->format != SDL_PIXELFORMAT_ARGB8888)
+					converted = SDL_ConvertSurface(pixels, SDL_PIXELFORMAT_ARGB8888);
+
+				SDL_Surface * source = converted != nullptr ? converted : pixels;
+				DualScreen::presentSecondaryPage(source->pixels, source->w, source->h, source->pitch, order);
+
+				if(converted != nullptr)
+					SDL_DestroySurface(converted);
+				SDL_DestroySurface(pixels);
+			}
+		}
+
+		SDL_SetRenderTarget(renderer, nullptr);
+		SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+		SDL_RenderClear(renderer);
+		SDL_RenderTexture(renderer, composeTarget, &panel, nullptr);
+		return;
+	}
+
+	// software renderer: the whole frame is in the memory surface already
+	SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+	SDL_RenderClear(renderer);
+
+	if(screen != nullptr && DualScreen::secondaryDue())
+		DualScreen::presentSecondaryPage(screen->pixels, DualScreen::PAGE_WIDTH, DualScreen::PAGE_HEIGHT, screen->pitch, DualScreen::PixelOrder::ARGB8888);
+
+	SDL_RenderTexture(renderer, screenTexture, &panel, nullptr);
 }
 
 std::vector<Point> ScreenHandler::getSupportedResolutions() const

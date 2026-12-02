@@ -90,6 +90,7 @@ set(vcmiclientcommon_SRCS
 	render/CDefFile.cpp
 	render/ColorFilter.cpp
 	render/Colors.cpp
+	render/DualScreen.cpp
 	render/Graphics.cpp
 	render/IFont.cpp
 	render/ImageLocator.cpp
@@ -312,6 +313,7 @@ set(vcmiclientcommon_HEADERS
 	render/CDefFile.h
 	render/ColorFilter.h
 	render/Colors.h
+	render/DualScreen.h
 	render/EFont.h
 	render/Graphics.h
 	render/ICacheableAsset.h
@@ -463,6 +465,9 @@ elseif(IOS)
 	target_link_libraries(vcmiclientcommon PRIVATE
 		iOS_utils
 	)
+elseif(ANDROID)
+	# ANativeWindow_* used by the dual screen mode
+	target_link_libraries(vcmiclientcommon PRIVATE android)
 endif()
 
 target_link_libraries(vcmiclientcommon PRIVATE vcmiservercommon)

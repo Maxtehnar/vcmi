@@ -17,6 +17,7 @@
 #include "GameEngine.h"
 #include "gui/EventDispatcher.h"
 #include "gui/MouseButton.h"
+#include "render/DualScreen.h"
 
 #include "../render/IScreenHandler.h"
 
@@ -45,6 +46,22 @@ void InputSourceMouse::convertToRenderCoordinates(SDL_Event & event)
 	if(GpuResources::get().renderer() == nullptr)
 		return;
 
+	// events injected from the second display already carry canvas coordinates
+	switch(event.type)
+	{
+		case SDL_EVENT_MOUSE_MOTION:
+			if(event.motion.which == DualScreen::INJECTED_MOUSE_ID)
+				return;
+			break;
+		case SDL_EVENT_MOUSE_BUTTON_DOWN:
+		case SDL_EVENT_MOUSE_BUTTON_UP:
+			if(event.button.which == DualScreen::INJECTED_MOUSE_ID)
+				return;
+			break;
+		default:
+			break;
+	}
+
 	switch(event.type)
 	{
 		case SDL_EVENT_MOUSE_MOTION:
@@ -52,6 +69,29 @@ void InputSourceMouse::convertToRenderCoordinates(SDL_Event & event)
 		case SDL_EVENT_MOUSE_BUTTON_UP:
 		case SDL_EVENT_MOUSE_WHEEL:
 			SDL_ConvertEventToRenderCoordinates(GpuResources::get().renderer(), &event);
+			break;
+	}
+
+	if(!DualScreen::isEnabled())
+		return;
+
+	// the main window shows the enlarged control panel that lives on the second page of the canvas
+	switch(event.type)
+	{
+		case SDL_EVENT_MOUSE_MOTION:
+			event.motion.x = DualScreen::panelCanvasX(event.motion.x);
+			event.motion.y = DualScreen::panelCanvasY(event.motion.y);
+			event.motion.xrel /= DualScreen::PANEL_SCALE;
+			event.motion.yrel /= DualScreen::PANEL_SCALE;
+			break;
+		case SDL_EVENT_MOUSE_BUTTON_DOWN:
+		case SDL_EVENT_MOUSE_BUTTON_UP:
+			event.button.x = DualScreen::panelCanvasX(event.button.x);
+			event.button.y = DualScreen::panelCanvasY(event.button.y);
+			break;
+		case SDL_EVENT_MOUSE_WHEEL:
+			event.wheel.mouse_x = DualScreen::panelCanvasX(event.wheel.mouse_x);
+			event.wheel.mouse_y = DualScreen::panelCanvasY(event.wheel.mouse_y);
 			break;
 	}
 }

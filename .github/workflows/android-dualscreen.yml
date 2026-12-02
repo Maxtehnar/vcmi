@@ -1,0 +1,408 @@
+name: Android dual screen build (arm64, manual)
+
+# Manual build of the Android arm64 APK only. Run it from the Actions tab (Run workflow) and pick the branch.
+# The APK is signed with the public "daily" key from the repository, so no secrets are needed in a fork.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - dualscreen
+
+env:
+  VCMI_ENABLE_LTO: 'OFF'
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build (${{ matrix.platform }})
+    strategy:
+      matrix:
+        include:
+          - platform: android-64
+            os: ubuntu-24.04
+            upload: 1
+            extension: apk
+            preset: android-conan-ninja-release
+            conan_profile: android-64
+            conan_prebuilts: dependencies-android-arm64-v8a
+            conan_options: --profile=dependencies/conan_profiles/base/android-system
+            artifact_platform: arm64-v8a
+            update_platform: android-arm64
+
+    runs-on: ${{ matrix.os }}
+    env:
+      BUILD_DIR: ${{ github.workspace }}/out/build/${{ matrix.preset }}
+      ANDROID_NDK_VERSION: 29.0.14206865
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v7
+      with:
+        submodules: recursive
+
+    - name: Prepare APT staging dir
+      if: contains(matrix.os, 'ubuntu')
+      run: mkdir -p "$RUNNER_TEMP/apt-cache"
+
+    - name: APT cache restore
+      if: contains(matrix.os, 'ubuntu')
+      id: aptcache
+      uses: actions/cache/restore@v6
+      with:
+        path: ${{ runner.temp }}/apt-cache
+        key: ${{ matrix.platform }}-apt-${{ matrix.os }}
+        restore-keys: |
+          ${{ matrix.platform }}-apt-${{ matrix.os }}
+
+    - name: Prepare CI
+      if: "${{ matrix.before_install != '' }}"
+      run: source '${{ github.workspace }}/CI/before_install/${{ matrix.before_install }}'
+
+    - name: Configure codesigning for macOS
+      if: ${{ startsWith(matrix.platform, 'mac-') && matrix.pack == 1 }}
+      env: 
+        KEYCHAIN_PASSWORD: ${{ secrets.MACOS_KEYCHAIN_PASSWORD }}
+        SIGNING_CERTIFICATE_BASE64: ${{ secrets.MACOS_SIGNING_CERTIFICATE_BASE64 }}
+        SIGNING_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_SIGNING_CERTIFICATE_PASSWORD }}
+      run: |
+        if [[ -z "$KEYCHAIN_PASSWORD" || -z "$SIGNING_CERTIFICATE_BASE64" || -z "$SIGNING_CERTIFICATE_PASSWORD" ]]; then
+          echo "skip codesigning"
+          exit 0
+        fi
+
+        keychainName=build.keychain
+        security create-keychain -p "$KEYCHAIN_PASSWORD" "$keychainName"
+        security default-keychain -s "$keychainName"
+        security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$keychainName"
+        security set-keychain-settings -u -t 7200 "$keychainName"
+
+        certPath="$RUNNER_TEMP/cert.p12"
+        printf "$SIGNING_CERTIFICATE_BASE64" | base64 -D -o "$certPath"
+
+        security import "$certPath" -f pkcs12 -P "$SIGNING_CERTIFICATE_PASSWORD" -T "$(which codesign)" -k "$keychainName"
+        security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" "$keychainName" >/dev/null
+
+        # fetch SHA-1 of the p12 cert. Sample output for awk processing:
+        # SHA1 Fingerprint=00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33
+        signingIdentitySHA=$(openssl pkcs12 -in "$certPath" -nodes -passin "pass:$SIGNING_CERTIFICATE_PASSWORD" -legacy 2>/dev/null \
+          | openssl x509 -noout -fingerprint -sha1 \
+          | awk -F = '{ gsub(/:/, "", $2); print $2 }')
+        echo MACOS_CODE_SIGN_IDENTITY=$signingIdentitySHA >> $GITHUB_ENV
+
+    # Save only on cache miss, GitHub caches are immutable per key
+    - name: APT cache save
+      if: contains(matrix.os, 'ubuntu') && steps.aptcache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: ${{ runner.temp }}/apt-cache
+        key: ${{ steps.aptcache.outputs.cache-primary-key }}
+
+    - name: Detect Visual Studio version (Windows)
+      if: ${{ startsWith(matrix.platform, 'msvc') }}
+      shell: pwsh
+      run: |
+        $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+        $vsInstallationVersion = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -property installationVersion
+        $vsMajor = ($vsInstallationVersion -split '\.')[0]
+        echo "MSBUILD_VS_VERSION=$vsMajor" >> $env:GITHUB_ENV
+
+    - name: Install MSVC v142 toolset (Windows non-ARM)
+      if: ${{ startsWith(matrix.platform, 'msvc') && matrix.arch != 'arm64' }}
+      shell: pwsh
+      run: |
+        $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+        $installPath = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -property installationPath
+
+        $installer = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\setup.exe"
+        & $installer modify --installPath "$installPath" --add Microsoft.VisualStudio.Component.VC.v142.x86.x64 --quiet --norestart
+
+    - name: Install Conan Dependencies
+      if: "${{ matrix.conan_prebuilts != '' }}"
+      run: |
+        pipx install conan
+        source '${{github.workspace}}/CI/install_conan_dependencies.sh' '${{matrix.conan_prebuilts}}'
+
+    - name: Setup MSVC Developer Command Prompt
+      if: ${{ startsWith(matrix.platform, 'msvc') }}
+      uses: step-security/msvc-dev-cmd@main
+      with:
+        arch: ${{ matrix.arch }}
+        toolset: ${{ matrix.toolset }}
+
+    # ensure the cache for each PR is separate so they don't interfere with each other
+    # fall back to cache of the vcmi/vcmi repo if no PR-specific cache is found
+
+    - name: Setup compiler cache for PRs
+      uses: step-security/ccache-action@v1
+      if: ${{ github.event.number != '' }}
+      with:
+        variant: ${{ startsWith(matrix.platform, 'msvc') && 'sccache' || 'ccache' }}
+        key: ${{ matrix.platform }}-PR-${{ github.event.number }}
+        restore-keys: |
+          ${{ matrix.platform }}-PR-${{ github.event.number }}
+          ${{ matrix.platform }}-branch-${{ github.base_ref }}
+          ${{ matrix.platform }}-
+        create-symlink: ${{ !startsWith(matrix.platform, 'msvc') }}
+        max-size: '5G'
+        verbose: 2
+        job-summary: ""           # <-- disable built-in summary to avoid duplicate block
+
+    - name: Setup compiler cache for branch builds
+      uses: step-security/ccache-action@v1
+      if: ${{ github.event.number == '' }}
+      with:
+        variant: ${{ startsWith(matrix.platform, 'msvc') && 'sccache' || 'ccache' }}
+        key: ${{ matrix.platform }}-branch-${{ github.ref_name }}
+        restore-keys: |
+          ${{ matrix.platform }}-branch-${{ github.ref_name }}
+          ${{ matrix.platform }}-
+        create-symlink: ${{ !startsWith(matrix.platform, 'msvc') }}
+        max-size: '5G'
+        verbose: 2
+        job-summary: ""           # <-- disable built-in summary to avoid duplicate block
+
+    - name: CCache tuning (Android)
+      if: ${{ startsWith(matrix.platform, 'android') }}
+      run: |
+        echo "/usr/lib/ccache" >> $GITHUB_PATH
+        ccache --set-config=compiler_check=content
+        ccache --set-config=base_dir="${GITHUB_WORKSPACE}"
+        ccache --set-config=hash_dir=true
+        ccache --set-config=sloppiness=time_macros
+
+    - name: Install Conan profile
+      if: "${{ matrix.conan_profile != '' }}"
+      run: |
+        conan profile detect
+        outFolder=conan-generated
+        conan install . \
+          --output-folder="$outFolder" \
+          --build=never \
+          --profile=dependencies/conan_profiles/${{ matrix.conan_profile }} \
+          --conf="tools.cmake.cmaketoolchain:generator=Ninja" \
+          ${{ matrix.conan_options }} \
+          ${{ startsWith(matrix.platform, 'android') && '--conf="tools.android:ndk_path=$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION"' || '' }} \
+          ${{ startsWith(matrix.platform, 'msvc') && '--conf="tools.microsoft.msbuild:vs_version=${MSBUILD_VS_VERSION}"' || '' }}
+
+    # MSVC CI builds use Ninja. Qt tools such as moc, uic, and rcc run in the later
+    # build step, which does not inherit PATH changes made inside CMake's configure process.
+    # Persist the Conan DLL directories for all subsequent GitHub Actions steps.
+    - name: Add Conan runtime dependencies to PATH (MSVC)
+      if: ${{ startsWith(matrix.platform, 'msvc') }}
+      run: sed 's#/[^/]*$##' conan-generated/_runtime_libs.txt | sort -u >> "$GITHUB_PATH"
+
+    # Can't be set in Gradle project
+    - name: Configure enableUncompressedNativeLibs
+      if: ${{ startsWith(matrix.platform, 'android') }}
+      run: mkdir -p ~/.gradle && echo "android.bundle.enableUncompressedNativeLibs=true" > ~/.gradle/gradle.properties
+
+    - name: Install Java
+      uses: actions/setup-java@v6
+      if: ${{ startsWith(matrix.platform, 'android') }}
+      with:
+        distribution: 'temurin'
+        java-version: '17'
+
+    # Frees 10+GB on linux runners by removing unused tools (.NET, Haskell compiler)
+    - name: Free up disk space
+      if: contains(matrix.os, 'ubuntu')
+      run: |
+        echo "Disk usage BEFORE cleanup:"
+        df -h
+        sudo rm -rf /opt/ghc /usr/local/.ghcup /usr/share/dotnet || :
+        echo "Disk usage AFTER cleanup:"
+        df -h
+
+    # a hack to build ID for x64 build in order for Google Play to allow upload of both 32 and 64 bit builds
+    - name: Bump Android x64 build ID
+      if: ${{ matrix.platform == 'android-64' }}
+      run: perl -i -pe 's/versionCode (\d+)/$x=$1+1; "versionCode $x"/e' android/vcmi-app/build.gradle
+
+    - name: Bump Android x86_64 build ID
+      if: ${{ matrix.platform == 'android-64-intel' }}
+      run: perl -i -pe 's/versionCode (\d+)/$x=$1+2; "versionCode $x"/e' android/vcmi-app/build.gradle
+
+    - name: Build Number
+      run: |
+        source '${{github.workspace}}/CI/get_package_name.sh'
+        if [ '${{ matrix.artifact_platform }}' ]; then
+          VCMI_PACKAGE_FILE_NAME+="-${{ matrix.artifact_platform }}"
+        fi
+        echo VCMI_PACKAGE_FILE_NAME="$VCMI_PACKAGE_FILE_NAME" >> $GITHUB_ENV
+        echo VCMI_PACKAGE_BUILD="$VCMI_PACKAGE_BUILD" >> $GITHUB_ENV
+        echo VCMI_PACKAGE_NAME_SUFFIX="$VCMI_PACKAGE_NAME_SUFFIX" >> $GITHUB_ENV
+        echo VCMI_PACKAGE_GOLDMASTER="$VCMI_PACKAGE_GOLDMASTER" >> $GITHUB_ENV
+        echo VCMI_PACKAGE_UPDATE_CHANNEL="$VCMI_PACKAGE_UPDATE_CHANNEL" >> $GITHUB_ENV
+      env:
+        PULL_REQUEST: ${{ github.event.pull_request.number }}
+
+    - name: Configure (non-MSVC)
+      if: ${{ !startsWith(matrix.platform, 'msvc') }}
+      run: |
+        if [[ ("${{ matrix.preset }}" == "android-conan-ninja-release") && ("${{ github.ref }}" != 'refs/heads/master') ]]; then
+          # key1=value1;key2=value2;...
+          gradleProperties=$(python3 CI/android/gradle_daily_props.py)
+          androidOptions=("-DANDROID_GRADLE_PROPERTIES=$gradleProperties")
+          androidOptions+=("-DCMAKE_C_COMPILER_LAUNCHER=ccache" "-DCMAKE_CXX_COMPILER_LAUNCHER=ccache")
+        fi
+        cmake -DENABLE_CCACHE:BOOL=ON "${androidOptions[@]}" --preset ${{ matrix.preset }}
+
+    - name: Configure (MSVC)
+      if: ${{ startsWith(matrix.platform, 'msvc') }}
+      run: cmake --preset ${{ matrix.preset }}
+
+    - name: Build
+      run: cmake --build --preset ${{matrix.preset}}
+
+    - name: Build Android packages
+      if: ${{ startsWith(matrix.platform, 'android') }}
+      run: |
+        cmake --build "$BUILD_DIR" --target build_aab
+
+        OUTPUT_DIRECTORY="$BUILD_DIR/android-build/vcmi-app/build/outputs"
+        mv "$OUTPUT_DIRECTORY/apk/release/vcmi-release.apk" "$BUILD_DIR/${{ env.VCMI_PACKAGE_FILE_NAME }}.apk"
+        mv "$OUTPUT_DIRECTORY/bundle/release/vcmi-release.aab" "$BUILD_DIR/${{ env.VCMI_PACKAGE_FILE_NAME }}.aab"
+      env:
+        ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+        ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
+    - name: Create AppImage
+      if: ${{ matrix.platform == 'linux-appimage-x64' || matrix.platform == 'linux-appimage-arm64' }}
+      env:
+        ARCH: ${{ matrix.artifact_platform }}
+      run: |
+        chmod +x CI/create_appimage.sh
+        CI/create_appimage.sh --use-conan
+
+    - name: Kill XProtect to work around CPack issue on macOS
+      if: ${{ startsWith(matrix.platform, 'mac') && matrix.pack == 1 }}
+      run: |
+        # Cf. https://github.com/actions/runner-images/issues/7522#issuecomment-1556766641
+        echo Killing...; sudo pkill -9 XProtect >/dev/null || true;
+        echo "Waiting..."; counter=0; while pgrep XProtect && ((counter < 20)); do sleep 3; ((counter++)); done
+        pgrep XProtect || true
+
+    - name: Pack
+      id: cpack
+      if: ${{ matrix.pack == 1 }}
+      run: |
+        cd "$BUILD_DIR"
+        # macOS may fail due to hdiutil error, see https://github.com/actions/runner-images/issues/7522
+        maxCounter=${{ startsWith(matrix.platform, 'mac-') && '10' || '0' }}
+        counter=1
+        until cpack -C ${{matrix.pack_type}} || ((counter > $maxCounter)); do
+          sleep 3; ((counter++))
+        done
+
+    - name: Notarize macOS dmg
+      if: ${{ startsWith(matrix.platform, 'mac-') && matrix.pack == 1 }}
+      env: 
+        NOTARIZATION_APPLE_ID: ${{ secrets.MACOS_NOTARIZATION_APPLE_ID }}
+        NOTARIZATION_APPLE_ID_PASSWORD: ${{ secrets.MACOS_NOTARIZATION_APPLE_ID_PASSWORD }}
+        NOTARIZATION_TEAM_ID: ${{ secrets.MACOS_NOTARIZATION_TEAM_ID }}
+      run: |
+        if [[ -z "$NOTARIZATION_APPLE_ID" || -z "$NOTARIZATION_APPLE_ID_PASSWORD" || -z "$NOTARIZATION_TEAM_ID" ]]; then
+          echo "skip notarization"
+          exit 0
+        fi
+
+        dmg="$BUILD_DIR/${{ env.VCMI_PACKAGE_FILE_NAME }}.${{ matrix.extension }}"
+        codesign --verbose=4 --force --sign "$MACOS_CODE_SIGN_IDENTITY" "$dmg"
+        xcrun notarytool submit \
+          --apple-id "$NOTARIZATION_APPLE_ID" \
+          --password "$NOTARIZATION_APPLE_ID_PASSWORD" \
+          --team-id "$NOTARIZATION_TEAM_ID" \
+          --wait \
+          "$dmg"
+        xcrun stapler staple "$dmg"
+
+    - name: Upload Artifact
+      id: upload_artifact
+      uses: actions/upload-artifact@v7
+      with:
+        archive: false
+        path: |
+          ${{ env.BUILD_DIR }}/${{ env.VCMI_PACKAGE_FILE_NAME }}.${{ matrix.extension }}
+
+    - name: Upload AAB Artifact
+      id: upload_aab
+      if: ${{ startsWith(matrix.platform, 'android') }}
+      uses: actions/upload-artifact@v7
+      with:
+        archive: false
+        path: |
+          ${{ env.BUILD_DIR }}/${{ env.VCMI_PACKAGE_FILE_NAME }}.aab
+
+    - name: Upload MSVC debug symbols
+      id: upload_symbols
+      if: ${{ startsWith(matrix.platform, 'msvc') }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ env.VCMI_PACKAGE_FILE_NAME }}-${{ matrix.platform }}-symbols
+        compression-level: 9
+        path: |
+            ${{github.workspace}}/**/*.pdb
+
+    - name: Create iOS AppStore debug symbols
+      if: ${{ matrix.platform == 'ios' }}
+      run: |
+        IOS_APPSTORE_SYMBOLS_DIR='${{ github.workspace }}/Symbols'
+        mkdir "$IOS_APPSTORE_SYMBOLS_DIR"
+        dsyms=$(find "$BUILD_DIR" -name '*.dSYM')
+        xcrun symbols -arch all -symbolsPackageDir "$IOS_APPSTORE_SYMBOLS_DIR" $dsyms
+        echo IOS_APPSTORE_SYMBOLS_DIR="$IOS_APPSTORE_SYMBOLS_DIR" >> $GITHUB_ENV
+    - name: Upload iOS AppStore debug symbols
+      if: ${{ matrix.platform == 'ios' }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ env.VCMI_PACKAGE_FILE_NAME }}-${{ matrix.platform }}-symbols
+        compression-level: 9
+        path: |
+            ${{ env.IOS_APPSTORE_SYMBOLS_DIR }}
+
+    - name: Upload build to download.vcmi.eu
+      id: upload_build
+      if: ${{ matrix.upload == 1 && github.event.number == '' && env.BUILDS_UPLOADER_PRIVATE_KEY != '' }}
+      run: |
+        if [ -z '${{ env.ANDROID_APK_PATH }}' ] ; then
+          cd "$BUILD_DIR"
+        fi
+        source '${{github.workspace}}/CI/upload_package.sh'
+      env:
+        BUILDS_UPLOADER_PRIVATE_KEY: ${{ secrets.BUILDS_UPLOADER_PRIVATE_KEY }}
+        PACKAGE_EXTENSION: ${{ matrix.extension }}
+
+    - name: Prepare update information
+      if: ${{ steps.upload_build.outcome == 'success' }}
+      run: |
+        python3 CI/build_manifest.py file "$BUILD_DIR/${{ env.VCMI_PACKAGE_FILE_NAME }}.${{ matrix.extension }}" '${{ matrix.update_platform }}' package
+
+    - name: Upload update information
+      if: ${{ steps.upload_build.outcome == 'success' }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: update-info-${{ matrix.update_platform }}-package
+        path: .update-info/${{ matrix.update_platform }}-package.json
+
+    - name: Prepare partial JSON with build informations
+      id: make_partial_json
+      env:
+        PLATFORM: ${{ matrix.platform }}
+        ARTIFACT_URL: ${{ steps.upload_artifact.outputs.artifact-url }}
+        DEBUG_SYMBOLS_URL: ${{ steps.upload_symbols.outputs.artifact-url }}
+        AAB_URL: ${{ steps.upload_aab.outputs.artifact-url }}
+      run: |
+        python3 CI/emit_partial.py
+
+    - name: Upload partial JSON with build informations
+      uses: actions/upload-artifact@v7
+      with:
+        name: partial-json-${{ matrix.platform }}
+        path: .summary/${{ matrix.platform }}.json

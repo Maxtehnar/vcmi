@@ -21,10 +21,16 @@ if(IOS)
 	)
 endif()
 
+if(ANDROID)
+	# JNI entry points of the dual screen mode, they have to be in the shared library itself
+	set(clientapp_SRCS ${clientapp_SRCS} DualScreenJni.cpp)
+endif()
+
 assign_source_group(${clientapp_SRCS} ${clientapp_HEADERS})
 
 if(ANDROID)
 	add_library(vcmiclient SHARED ${clientapp_SRCS} ${clientapp_HEADERS})
+	target_link_libraries(vcmiclient PRIVATE android)
 	# ffmpeg requires -Bsymbolic on 64-bit Android for assembler functions to compile
 	if(ANDROID_ABI STREQUAL "arm64-v8a" OR ANDROID_ABI STREQUAL "x86_64")
 		target_link_options(vcmiclient PRIVATE -Wl,-Bsymbolic)
