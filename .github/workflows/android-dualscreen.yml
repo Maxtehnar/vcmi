@@ -7,6 +7,7 @@ on:
   push:
     branches:
       - dualscreen
+      - dualscreen-rgds-v5-async-presenter
 
 env:
   VCMI_ENABLE_LTO: 'OFF'
