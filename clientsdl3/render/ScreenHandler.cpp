@@ -854,6 +854,15 @@ void ScreenHandler::initializeLayerTextures(const Point & logicalSize)
 	// The software driver supports render targets too, but rasterizes them on the CPU -
 	// going through textures there is slower than the surface blitting it would replace.
 	const std::string driver = SDL_GetRendererName(renderer);
+	if(DualScreen::isEnabled())
+	{
+		// Mali stalls were captured while SDL was querying or switching off-screen render targets.
+		// Keep the dual-screen path on the existing SDL_Surface canvases on affected handhelds.
+		gpuRenderingSupported = false;
+		logGlobal->info("Dual-screen mode: using SDL surface canvases; skipping GPU render targets (driver '%s')", driver);
+		return;
+	}
+
 	if(driver == "software")
 	{
 		logGlobal->info("Software renderer in use - keeping the surface rendering path");
@@ -960,7 +969,7 @@ Canvas ScreenHandler::getScreenCanvas() const
 bool ScreenHandler::isGpuRenderingEnabled() const
 {
 	// no GPU path with the software driver, nor with a colour scheme - that needs a shader
-	return gpuRenderingSupported && colorScheme == ColorScheme::NONE;
+	return !DualScreen::isEnabled() && gpuRenderingSupported && colorScheme == ColorScheme::NONE;
 }
 
 Canvas ScreenHandler::getLayerCanvas(GpuRenderLayer layer)

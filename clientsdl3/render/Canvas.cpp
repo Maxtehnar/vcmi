@@ -157,10 +157,10 @@ void Canvas::bindRenderTarget() const
 {
 	SDL_Renderer * renderer = GpuResources::get().renderer();
 
-	// switching targets flushes the batch, so only do it when it actually changes
-	if(SDL_GetRenderTarget(renderer) != renderTarget)
-		if(!SDL_SetRenderTarget(renderer, renderTarget))
-			logGpuIssueOnce(std::string("SDL_SetRenderTarget failed: ") + SDL_GetError());
+	// SDL_SetRenderTarget already returns immediately when the requested target is current.
+	// Avoid SDL_GetRenderTarget here: it performs a properties hash lookup on every canvas bind.
+	if(!SDL_SetRenderTarget(renderer, renderTarget))
+		logGpuIssueOnce(std::string("SDL_SetRenderTarget failed: ") + SDL_GetError());
 }
 
 void Canvas::copyFromCanvas(const Canvas & image, const Rect & targetArea, uint32_t blendMode, uint8_t alpha)
