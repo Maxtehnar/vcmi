@@ -294,9 +294,11 @@ SDL_Texture * SDLImageShared::getTexture(SDL_Palette * palette) const
         SDL_DestroySurface(textureSource);
     }
     else
+    {
         texture = nullptr;
+    }
 
-	if(texture == nullptr)
+    if(texture == nullptr)
 		logGlobal->error("Failed to create texture from image '%s' (%dx%d)! %s", sourceName, surf->w, surf->h, SDL_GetError());
 
 	texturePalette = effectivePalette;

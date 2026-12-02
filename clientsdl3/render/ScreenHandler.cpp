@@ -920,8 +920,10 @@ if(DualScreen::isEnabled() && !DualScreen::gpuCanvasEnabled())
 
 	// the layers are drawn first and the software screen is blended over them, so the screen
 	// texture must stop being opaque for them to show through its transparent holes
-    for (SDL_Texture * texture : screenTextures)
-        if (texture) SDL_SetTextureBlendMode(texture, SDL_BLENDMODE_BLEND);
+    for(SDL_Texture * texture : screenTextures)
+    {
+        if(texture) SDL_SetTextureBlendMode(texture, SDL_BLENDMODE_BLEND);
+    }
 
 	screenTarget = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_TARGET, logicalSize.x, logicalSize.y);
 
