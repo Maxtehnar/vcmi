@@ -83,7 +83,7 @@ void recordDualScreenTiming(double composeMs, double readbackMs, double conversi
 	const double safeFrames = std::max(1.0, static_cast<double>(frameCount));
 	const double safeSecondary = std::max(1.0, static_cast<double>(secondaryCount));
 	logGlobal->info(
-		"Dual-screen timing (%.1fs): frames=%llu, compose_avg=%.2f ms/frame; secondary_updates=%llu, readback_avg=%.2f ms, convert_avg=%.2f ms, surface_copy_avg=%.2f ms",
+		"Dual-screen timing (%.1fs): frames=%llu, compose_avg=%.2f ms/frame; secondary_updates=%llu, readback_avg=%.2f ms, convert_avg=%.2f ms, secondary_enqueue_avg=%.2f ms",
 		elapsedSeconds,
 		static_cast<unsigned long long>(frameCount), composeTotalMs / safeFrames,
 		static_cast<unsigned long long>(secondaryCount), readbackTotalMs / safeSecondary,
@@ -589,7 +589,10 @@ void ScreenHandler::initializeScreenBuffers()
 	//No blending for screen itself. Required for proper cursor rendering.
 	SDL_SetSurfaceBlendMode(screen, SDL_BLENDMODE_NONE);
 
-	screenTexture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, logicalSize.x, logicalSize.y);
+	// In dual-screen mode the upper page is sent to the secondary Surface; the SDL window
+	// only needs a texture for the lower control-panel page.
+	const int textureHeight = DualScreen::isEnabled() ? logicalSize.y / 2 : logicalSize.y;
+	screenTexture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, logicalSize.x, textureHeight);
 
 	if(nullptr == screenTexture)
 	{
@@ -1069,16 +1072,27 @@ void ScreenHandler::updateScreenTexture()
 
 	if(colorScheme == ColorScheme::NONE)
 	{
-		SDL_UpdateTexture(screenTexture, nullptr, screen->pixels, screen->pitch);
+		const bool dualScreen = DualScreen::isEnabled();
+		const int sourceY = dualScreen ? DualScreen::PAGE_HEIGHT : 0;
+		const int uploadHeight = dualScreen ? std::min(DualScreen::PAGE_HEIGHT, screen->h - sourceY) : screen->h;
+		const SDL_Rect destination{0, 0, screen->w, uploadHeight};
+		const auto * source = static_cast<const uint8_t *>(screen->pixels) + static_cast<size_t>(sourceY) * screen->pitch;
+		SDL_UpdateTexture(screenTexture, dualScreen ? &destination : nullptr, source, screen->pitch);
 		return;
 	}
 
 	SDL_Surface * screenScheme = SDL_DuplicateSurface(screen);
+	const bool dualScreen = DualScreen::isEnabled();
+	const int sourceY = dualScreen ? DualScreen::PAGE_HEIGHT : 0;
+	const int uploadHeight = dualScreen ? std::min(DualScreen::PAGE_HEIGHT, screen->h - sourceY) : screen->h;
+	const Rect conversionArea(0, sourceY, screen->w, uploadHeight);
 	if(colorScheme == ColorScheme::GRAYSCALE)
-		CSDL_Ext::convertToGrayscale(screenScheme, Rect(0, 0, screen->w, screen->h));
+		CSDL_Ext::convertToGrayscale(screenScheme, conversionArea);
 	else if(colorScheme == ColorScheme::H2_SCHEME)
-		CSDL_Ext::convertToH2Scheme(screenScheme, Rect(0, 0, screen->w, screen->h));
-	SDL_UpdateTexture(screenTexture, nullptr, screenScheme->pixels, screenScheme->pitch);
+		CSDL_Ext::convertToH2Scheme(screenScheme, conversionArea);
+	const SDL_Rect destination{0, 0, screen->w, uploadHeight};
+	const auto * source = static_cast<const uint8_t *>(screenScheme->pixels) + static_cast<size_t>(sourceY) * screenScheme->pitch;
+	SDL_UpdateTexture(screenTexture, dualScreen ? &destination : nullptr, source, screenScheme->pitch);
 	SDL_DestroySurface(screenScheme);
 }
 
@@ -1252,7 +1266,9 @@ void ScreenHandler::presentDualScreen() const
 		copyMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - copyStart).count();
 	}
 
-	SDL_RenderTexture(renderer, screenTexture, &panel, nullptr);
+	// The dual-screen SDL texture now contains only page 2 (the lower control panel).
+	const SDL_FRect panelSource = {0.f, 0.f, panel.w, panel.h};
+	SDL_RenderTexture(renderer, screenTexture, &panelSource, nullptr);
 	recordDualScreenTiming(0.0, 0.0, 0.0, copyMs, secondaryUpdated);
 }
 
