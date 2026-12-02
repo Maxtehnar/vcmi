@@ -47,6 +47,58 @@
 #include <SDL3/SDL.h>
 #include <SDL3_image/SDL_image.h>
 
+#include <chrono>
+#include <cstdint>
+
+namespace
+{
+/// Low-overhead rolling timings for the expensive dual-display presentation path.
+/// The counters are only touched by the render thread and emit one log line every 5 seconds.
+void recordDualScreenTiming(double composeMs, double readbackMs, double conversionMs, double copyMs, bool secondaryUpdated)
+{
+	using Clock = std::chrono::steady_clock;
+	static auto windowStart = Clock::now();
+	static uint64_t frameCount = 0;
+	static uint64_t secondaryCount = 0;
+	static double composeTotalMs = 0.0;
+	static double readbackTotalMs = 0.0;
+	static double conversionTotalMs = 0.0;
+	static double copyTotalMs = 0.0;
+
+	++frameCount;
+	composeTotalMs += composeMs;
+	if(secondaryUpdated)
+	{
+		++secondaryCount;
+		readbackTotalMs += readbackMs;
+		conversionTotalMs += conversionMs;
+		copyTotalMs += copyMs;
+	}
+
+	const auto now = Clock::now();
+	const double elapsedSeconds = std::chrono::duration<double>(now - windowStart).count();
+	if(elapsedSeconds < 5.0)
+		return;
+
+	const double safeFrames = std::max(1.0, static_cast<double>(frameCount));
+	const double safeSecondary = std::max(1.0, static_cast<double>(secondaryCount));
+	logGlobal->info(
+		"Dual-screen timing (%.1fs): frames=%llu, compose_avg=%.2f ms/frame; secondary_updates=%llu, readback_avg=%.2f ms, convert_avg=%.2f ms, surface_copy_avg=%.2f ms",
+		elapsedSeconds,
+		static_cast<unsigned long long>(frameCount), composeTotalMs / safeFrames,
+		static_cast<unsigned long long>(secondaryCount), readbackTotalMs / safeSecondary,
+		conversionTotalMs / safeSecondary, copyTotalMs / safeSecondary);
+
+	windowStart = now;
+	frameCount = 0;
+	secondaryCount = 0;
+	composeTotalMs = 0.0;
+	readbackTotalMs = 0.0;
+	conversionTotalMs = 0.0;
+	copyTotalMs = 0.0;
+}
+}
+
 static constexpr Point heroes3Resolution = Point(800, 600);
 
 /// SDL3 identifies displays by opaque ID's while our settings store a plain index
@@ -1123,15 +1175,27 @@ void ScreenHandler::presentDualScreen() const
 
 	if(composeTarget != nullptr)
 	{
-		// GPU path: compose the whole tall frame off screen first
+		using Clock = std::chrono::steady_clock;
+		// GPU path: compose the whole tall frame off screen first.
+		// Keep composition, GPU readback, pixel conversion and Android surface copy separate
+		// in the log so we can identify the actual bottleneck on the handheld.
+		const auto composeStart = Clock::now();
 		SDL_SetRenderTarget(renderer, composeTarget);
 		composeFrame();
+		const double composeMs = std::chrono::duration<double, std::milli>(Clock::now() - composeStart).count();
 
-		if(DualScreen::secondaryDue())
+		double readbackMs = 0.0;
+		double conversionMs = 0.0;
+		double copyMs = 0.0;
+		const bool secondaryUpdated = DualScreen::secondaryDue();
+		if(secondaryUpdated)
 		{
-			// first page goes to the second display
+			// first page goes to the second display. SDL_RenderReadPixels is a GPU-to-CPU
+			// synchronization point; measure it independently from the Java surface copy.
 			const SDL_Rect firstPage = {0, 0, DualScreen::PAGE_WIDTH, DualScreen::PAGE_HEIGHT};
+			const auto readbackStart = Clock::now();
 			SDL_Surface * pixels = SDL_RenderReadPixels(renderer, &firstPage);
+			readbackMs = std::chrono::duration<double, std::milli>(Clock::now() - readbackStart).count();
 
 			if(pixels != nullptr)
 			{
@@ -1141,10 +1205,16 @@ void ScreenHandler::presentDualScreen() const
 				if(pixels->format == SDL_PIXELFORMAT_ABGR8888)
 					order = DualScreen::PixelOrder::ABGR8888;
 				else if(pixels->format != SDL_PIXELFORMAT_ARGB8888)
+				{
+					const auto conversionStart = Clock::now();
 					converted = SDL_ConvertSurface(pixels, SDL_PIXELFORMAT_ARGB8888);
+					conversionMs = std::chrono::duration<double, std::milli>(Clock::now() - conversionStart).count();
+				}
 
 				SDL_Surface * source = converted != nullptr ? converted : pixels;
+				const auto copyStart = Clock::now();
 				DualScreen::presentSecondaryPage(source->pixels, source->w, source->h, source->pitch, order);
+				copyMs = std::chrono::duration<double, std::milli>(Clock::now() - copyStart).count();
 
 				if(converted != nullptr)
 					SDL_DestroySurface(converted);
@@ -1156,6 +1226,7 @@ void ScreenHandler::presentDualScreen() const
 		SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
 		SDL_RenderClear(renderer);
 		SDL_RenderTexture(renderer, composeTarget, &panel, nullptr);
+		recordDualScreenTiming(composeMs, readbackMs, conversionMs, copyMs, secondaryUpdated);
 		return;
 	}
 
@@ -1163,10 +1234,17 @@ void ScreenHandler::presentDualScreen() const
 	SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
 	SDL_RenderClear(renderer);
 
-	if(screen != nullptr && DualScreen::secondaryDue())
+	double copyMs = 0.0;
+	const bool secondaryUpdated = screen != nullptr && DualScreen::secondaryDue();
+	if(secondaryUpdated)
+	{
+		const auto copyStart = std::chrono::steady_clock::now();
 		DualScreen::presentSecondaryPage(screen->pixels, DualScreen::PAGE_WIDTH, DualScreen::PAGE_HEIGHT, screen->pitch, DualScreen::PixelOrder::ARGB8888);
+		copyMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - copyStart).count();
+	}
 
 	SDL_RenderTexture(renderer, screenTexture, &panel, nullptr);
+	recordDualScreenTiming(0.0, 0.0, 0.0, copyMs, secondaryUpdated);
 }
 
 std::vector<Point> ScreenHandler::getSupportedResolutions() const

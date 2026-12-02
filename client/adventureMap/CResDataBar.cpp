@@ -12,6 +12,7 @@
 
 #include "../CPlayerInterface.h"
 #include "render/Canvas.h"
+#include "render/DualScreen.h"
 #include "render/Colors.h"
 #include "render/EFont.h"
 #include "../GameEngine.h"
@@ -86,16 +87,19 @@ void CResDataBar::showAll(Canvas & to)
 {
 	CIntObject::showAll(to);
 
+	// The upper screen is viewed at native size on the handheld, so make its resource
+	// counters easier to read without changing the regular one-screen interface.
+	const EFonts resourceFont = DualScreen::isEnabled() ? FONT_MEDIUM : FONT_SMALL;
 	//TODO: all this should be labels, but they require proper text update on change
 	for (auto & entry : resourcePositions)
 	{
 		std::string text = std::to_string(GAME->interface()->cb->getResourceAmount(entry.first));
 
-		to.drawText(pos.topLeft() + entry.second, FONT_SMALL, Colors::WHITE, ETextAlignment::TOPLEFT, text);
+		to.drawText(pos.topLeft() + entry.second, resourceFont, Colors::WHITE, ETextAlignment::TOPLEFT, text);
 	}
 
 	if (datePosition)
-		to.drawText(pos.topLeft() + *datePosition, FONT_SMALL, Colors::WHITE, ETextAlignment::TOPLEFT, buildDateString());
+		to.drawText(pos.topLeft() + *datePosition, resourceFont, Colors::WHITE, ETextAlignment::TOPLEFT, buildDateString());
 }
 
 void CResDataBar::setPlayerColor(PlayerColor player)

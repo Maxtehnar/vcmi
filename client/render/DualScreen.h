@@ -36,8 +36,10 @@ public:
 	static constexpr float PANEL_SCALE = 1.5f;
 	/// SDL mouse id of events that are injected from the second display
 	static constexpr uint32_t INJECTED_MOUSE_ID = 0x44534331;
-	/// The second display is refreshed at most once per this many milliseconds
-	static constexpr int SECONDARY_MIN_INTERVAL_MS = 30;
+	/// The second display is refreshed at most once per this many milliseconds.
+	/// A 25 Hz cap reduces repeated GPU-to-CPU readbacks on low-power handhelds;
+	/// the main display continues to render at its normal frame rate.
+	static constexpr int SECONDARY_MIN_INTERVAL_MS = 40;
 
 	/// Order of the bytes of the pixels that are handed to presentSecondaryPage
 	enum class PixelOrder

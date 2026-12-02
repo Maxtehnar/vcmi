@@ -281,7 +281,7 @@
 							"playerColored": true,
 							"area": {
 								"top": 56,
-								"left": 82,
+								"left": 138,
 								"width": 32,
 								"height": 32
 							}
@@ -291,7 +291,7 @@
 							"hideWhen": "heroAwake",
 							"area": {
 								"top": 56,
-								"left": 194,
+								"left": 250,
 								"width": 32,
 								"height": 32
 							},
@@ -317,7 +317,7 @@
 							"hideWhen": "heroSleeping",
 							"area": {
 								"top": 56,
-								"left": 194,
+								"left": 250,
 								"width": 32,
 								"height": 32
 							},
@@ -347,7 +347,7 @@
 							"playerColored": true,
 							"area": {
 								"top": 112,
-								"left": 82,
+								"left": 122,
 								"width": 32,
 								"height": 32
 							}
@@ -361,7 +361,7 @@
 							"playerColored": true,
 							"area": {
 								"top": 112,
-								"left": 194,
+								"left": 234,
 								"width": 32,
 								"height": 32
 							}
@@ -403,7 +403,7 @@
 							"playerColored": true,
 							"area": {
 								"top": 56,
-								"left": 306,
+								"left": 362,
 								"width": 32,
 								"height": 32
 							}
@@ -417,7 +417,7 @@
 							"playerColored": true,
 							"area": {
 								"top": 112,
-								"left": 306,
+								"left": 346,
 								"width": 64,
 								"height": 32
 							}
