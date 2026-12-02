@@ -486,7 +486,25 @@ void ScreenHandler::initializeWindow()
 
 	// create first available renderer if no preferred one is set
 	std::string preferredDriver = getPreferredRenderingDriver();
-	GpuResources::get().setRenderer(SDL_CreateRenderer(mainWindow, preferredDriver.empty() ? nullptr : preferredDriver.c_str()));
+	SDL_Renderer * renderer = nullptr;
+	if(DualScreen::isEnabled())
+	{
+		// V6 diagnostic workaround: captured RG DS freezes put SDLThread inside
+		// SDL_UpdateTexture -> glTexSubImage2D -> Mali GLES. Dual-screen mode uses
+		// surface-backed canvases already, so try SDL's CPU renderer for the final
+		// screen texture upload/presentation as well. If the backend is unavailable,
+		// retain the previous renderer selection as a safe fallback.
+		renderer = SDL_CreateRenderer(mainWindow, "software");
+		if(renderer != nullptr)
+			logGlobal->warn("Dual-screen V6: using SDL software renderer to bypass the GLES/Mali texture upload path");
+		else
+			logGlobal->warn("Dual-screen V6: SDL software renderer unavailable (%s); falling back to the configured renderer", SDL_GetError());
+	}
+
+	if(renderer == nullptr)
+		renderer = SDL_CreateRenderer(mainWindow, preferredDriver.empty() ? nullptr : preferredDriver.c_str());
+
+	GpuResources::get().setRenderer(renderer);
 
 	if(GpuResources::get().renderer() == nullptr)
 	{
