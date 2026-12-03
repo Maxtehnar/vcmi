@@ -181,14 +181,16 @@ void WindowHandler::totalRedrawImpl()
 	uint32_t index = 0;
 	for(auto & elem : windowsStack)
 	{
-		DualScreen::recordRedrawObject("window_stack", typeid(*elem).name(), elem.get(), index++, true);
-		elem->showAll(target);
+		auto * window = elem.get();
+		DualScreen::recordRedrawObject("window_stack", typeid(*window).name(), window, index++, true);
+		window->showAll(target);
 	}
 
 	if(overlay)
 	{
-		DualScreen::recordRedrawObject("overlay", typeid(*overlay).name(), overlay, 0, true);
-		overlay->showAll(target);
+		auto * overlayObject = overlay.get();
+		DualScreen::recordRedrawObject("overlay", typeid(*overlayObject).name(), overlayObject, 0, true);
+		overlayObject->showAll(target);
 	}
 }
 
@@ -238,14 +240,16 @@ void WindowHandler::simpleRedrawImpl()
 
 	if(!windowsStack.empty())
 	{
-		DualScreen::recordRedrawObject("active_window", typeid(*windowsStack.back()).name(), windowsStack.back().get(), 0, true);
-		windowsStack.back()->show(target); //blit active interface/window
+		auto * activeWindow = windowsStack.back().get();
+		DualScreen::recordRedrawObject("active_window", typeid(*activeWindow).name(), activeWindow, 0, true);
+		activeWindow->show(target); //blit active interface/window
 	}
 
 	if(overlay)
 	{
-		DualScreen::recordRedrawObject("overlay", typeid(*overlay).name(), overlay, 0, true);
-		overlay->showAll(target);
+		auto * overlayObject = overlay.get();
+		DualScreen::recordRedrawObject("overlay", typeid(*overlayObject).name(), overlayObject, 0, true);
+		overlayObject->showAll(target);
 	}
 }
 
