@@ -22,6 +22,7 @@ class CResDataBar : public CIntObject
 
 	std::map<GameResID, Point> resourcePositions;
 	std::optional<Point> datePosition;
+	int resourcePopupWidth = 600;
 
 public:
 
@@ -33,6 +34,7 @@ public:
 
 	void setDatePosition(const Point & position);
 	void setResourcePosition(const GameResID & resource, const Point & position);
+	void scaleTo(Point size);
 
 	void setPlayerColor(PlayerColor player);
 	void showPopupWindow(const Point & cursorPosition) override;

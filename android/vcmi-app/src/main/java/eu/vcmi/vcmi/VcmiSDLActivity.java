@@ -122,7 +122,6 @@ public class VcmiSDLActivity extends SDLActivity
         Notifications.createChannels(this);
         startService(new Intent(this, ClientBackgroundService.class));
 
-        DualScreenBridge.show(this);
     }
 
     @Override
@@ -146,6 +145,9 @@ public class VcmiSDLActivity extends SDLActivity
         super.onResume();
         Notifications.setForeground(this, true);
         DualScreenDiagnostics.setForeground(true);
+        // A system task switch may detach the secondary Presentation while the SDL
+        // Activity is paused. Recreate it whenever the game returns to foreground.
+        DualScreenBridge.show(this);
         scheduleInputFocusRestore();
     }
 

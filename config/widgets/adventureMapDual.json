@@ -213,7 +213,7 @@
 					"name": "buttonsContainer1",
 					"area": {
 						"left": 0,
-						"top": 204,
+						"top": 226,
 						"width": 533,
 						"height": 160
 					},
@@ -225,6 +225,7 @@
 							"help": "core.help.293",
 							"hotkey": "adventureKingdomOverview",
 							"playerColored": true,
+							"borderColor": [128, 100, 75],
 							"area": {
 								"top": 0,
 								"left": 82,
@@ -249,6 +250,7 @@
 									"help": "core.help.294",
 									"hotkey": "adventureToggleMapLevel",
 									"playerColored": true,
+									"borderColor": [128, 100, 75],
 									"area": {
 										"top": 0,
 										"left": 0,
@@ -275,6 +277,7 @@
 									"help": "core.help.294",
 									"hotkey": "adventureToggleMapLevel",
 									"playerColored": true,
+									"borderColor": [128, 100, 75],
 									"area": {
 										"top": 0,
 										"left": 0,
@@ -291,9 +294,10 @@
 							"help": "core.help.295",
 							"hotkey": "adventureQuestLog",
 							"playerColored": true,
+							"borderColor": [128, 100, 75],
 							"area": {
-								"top": 56,
-								"left": 138,
+								"top": 0,
+								"left": 307,
 								"width": 32,
 								"height": 32
 							}
@@ -303,7 +307,7 @@
 							"hideWhen": "heroAwake",
 							"area": {
 								"top": 56,
-								"left": 250,
+								"left": 82,
 								"width": 32,
 								"height": 32
 							},
@@ -315,6 +319,7 @@
 									"help": "core.help.296",
 									"hotkey": "adventureSetHeroAsleep",
 									"playerColored": true,
+									"borderColor": [128, 100, 75],
 									"area": {
 										"top": 0,
 										"left": 0,
@@ -329,7 +334,7 @@
 							"hideWhen": "heroSleeping",
 							"area": {
 								"top": 56,
-								"left": 250,
+								"left": 82,
 								"width": 32,
 								"height": 32
 							},
@@ -341,6 +346,7 @@
 									"help": "core.help.296",
 									"hotkey": "adventureSetHeroAwake",
 									"playerColored": true,
+									"borderColor": [128, 100, 75],
 									"area": {
 										"top": 0,
 										"left": 0,
@@ -357,9 +363,10 @@
 							"help": "core.help.297",
 							"hotkey": "adventureMoveHero",
 							"playerColored": true,
+							"borderColor": [128, 100, 75],
 							"area": {
-								"top": 112,
-								"left": 122,
+								"top": 56,
+								"left": 194,
 								"width": 32,
 								"height": 32
 							}
@@ -371,9 +378,10 @@
 							"help": "core.help.298",
 							"hotkey": "adventureCastSpell",
 							"playerColored": true,
+							"borderColor": [128, 100, 75],
 							"area": {
-								"top": 112,
-								"left": 234,
+								"top": 56,
+								"left": 307,
 								"width": 32,
 								"height": 32
 							}
@@ -385,9 +393,10 @@
 							"help": "core.help.299",
 							"hotkey": "adventureGameOptions",
 							"playerColored": true,
+							"borderColor": [128, 100, 75],
 							"area": {
-								"top": 0,
-								"left": 306,
+								"top": 56,
+								"left": 420,
 								"width": 32,
 								"height": 32
 							}
@@ -399,9 +408,10 @@
 							"help": "core.help.300",
 							"hotkey": "globalOptions",
 							"playerColored": true,
+							"borderColor": [128, 100, 75],
 							"area": {
-								"top": 0,
-								"left": 418,
+								"top": 112,
+								"left": 194,
 								"width": 32,
 								"height": 32
 							}
@@ -413,9 +423,10 @@
 							"help": "core.help.301",
 							"hotkey": "adventureNextHero",
 							"playerColored": true,
+							"borderColor": [128, 100, 75],
 							"area": {
-								"top": 56,
-								"left": 362,
+								"top": 0,
+								"left": 420,
 								"width": 32,
 								"height": 32
 							}
@@ -427,9 +438,10 @@
 							"hotkey": "gameEndTurn",
 							"help": "core.help.302",
 							"playerColored": true,
+							"borderColor": "gold",
 							"area": {
 								"top": 112,
-								"left": 346,
+								"left": 274,
 								"width": 64,
 								"height": 32
 							}
@@ -441,7 +453,7 @@
 					"name": "heroList",
 					"area": {
 						"left": 205,
-						"top": 0,
+						"top": 26,
 						"width": 68,
 						"height": 193
 					},
@@ -486,7 +498,7 @@
 					"name": "townList",
 					"area": {
 						"left": 480,
-						"top": 0,
+						"top": 26,
 						"width": 51,
 						"height": 193
 					},
@@ -531,7 +543,7 @@
 					"name": "adventureInfobarContainer",
 					"area": {
 						"left": 279,
-						"top": 0,
+						"top": 26,
 						"width": 195,
 						"height": 185
 					},
@@ -573,7 +585,7 @@
 			"hideWhen": "mapViewMode",
 			"area": {
 				"left": 205,
-				"top": 600,
+				"top": 623,
 				"width": 188,
 				"height": 170
 			},
@@ -711,7 +723,7 @@
 				{
 					"name": "worldViewLabelsObjects",
 					"type": "labelGroup",
-					"font": "calisto",
+					"font": "medium",
 					"alignment": "left",
 					"color": "white",
 					"items": [
@@ -760,7 +772,7 @@
 			"hideWhen": "mapViewMode",
 			"area": {
 				"left": 205,
-				"top": 607,
+				"top": 629,
 				"width": 188,
 				"height": 337
 			},
@@ -967,7 +979,7 @@
 				{
 					"name": "worldViewLabelsResources",
 					"type": "labelGroup",
-					"font": "calisto",
+					"font": "medium",
 					"alignment": "center",
 					"color": "white",
 					"items": [
@@ -1025,7 +1037,7 @@
 				{
 					"name": "worldViewLabelMine",
 					"type": "label",
-					"font": "calisto",
+					"font": "medium",
 					"alignment": "left",
 					"color": "white",
 					"position": {
@@ -1037,7 +1049,7 @@
 				{
 					"name": "worldViewLabelResource",
 					"type": "label",
-					"font": "calisto",
+					"font": "medium",
 					"alignment": "right",
 					"color": "white",
 					"position": {
@@ -1054,16 +1066,16 @@
 			"hideWhen": "mapViewMode",
 			"area": {
 				"left": 205,
-				"top": 607,
+				"top": 629,
 				"width": 190,
-				"height": 381
+				"height": 359
 			},
 			"items": [
 				{
 					"type": "adventureMapContainer",
 					"hideWhen": "mapLayerSurface",
 					"area": {
-						"top": 343,
+						"top": 321,
 						"left": 79,
 						"width": 32,
 						"height": 32
@@ -1091,7 +1103,7 @@
 					"image": "VWPUZ.DEF",
 					"hotkey": "adventureViewPuzzle",
 					"area": {
-						"top": 343,
+						"top": 321,
 						"left": 5,
 						"width": 66,
 						"height": 32
@@ -1101,7 +1113,7 @@
 					"type": "adventureMapContainer",
 					"hideWhen": "mapLayerUnderground",
 					"area": {
-						"top": 343,
+						"top": 321,
 						"left": 79,
 						"width": 32,
 						"height": 32
@@ -1129,7 +1141,7 @@
 					"image": "IOKAY32.DEF",
 					"hotkey": "adventureExitWorldView",
 					"area": {
-						"top": 343,
+						"top": 321,
 						"left": 119,
 						"width": 66,
 						"height": 32
@@ -1151,10 +1163,11 @@
 			"type": "adventureResourceDateBar",
 			"name": "resourceDataBar",
 			"image": "AResBar.pcx",
+			"scaleToArea": true,
 			"area": {
-				"left": 3,
-				"top": 578,
-				"width": 794,
+				"left": 0,
+				"top": 600,
+				"width": 533,
 				"height": 22
 			},
 			"wood": {

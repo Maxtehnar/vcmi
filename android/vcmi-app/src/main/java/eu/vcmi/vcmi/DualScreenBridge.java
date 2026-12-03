@@ -112,9 +112,26 @@ public final class DualScreenBridge
     /** Shows the first page of the canvas on the second display, if one was found by prepare(). */
     public static void show(final Activity activity)
     {
-        if (secondaryDisplay == null || presentation != null)
+        if (secondaryDisplay == null)
         {
             return;
+        }
+
+        // Presentation windows are tied to the Activity and may be hidden or detached
+        // by the system while the game is in the background. Replace any previous
+        // instance so the secondary surface is attached again after Activity.resume.
+        if (presentation != null)
+        {
+            try
+            {
+                presentation.dismiss();
+            }
+            catch (final RuntimeException ex)
+            {
+                Log.e(DualScreenBridge.class, "can not replace the second display", ex);
+            }
+            presentation = null;
+            nativeSetSecondarySurface(null);
         }
 
         try

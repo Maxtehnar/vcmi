@@ -27,6 +27,8 @@
 #include "../gui/WindowHandler.h"
 #include "media/ISoundPlayer.h"
 #include "render/IScreenHandler.h"
+#include "render/DualScreen.h"
+#include "render/EFont.h"
 
 #include "../../lib/CConfigHandler.h"
 #include "../../lib/GameLibrary.h"
@@ -163,8 +165,9 @@ CInfoBar::VisibleGameStatusInfo::VisibleGameStatusInfo()
 
 	//generate widgets
 	background = std::make_shared<CPicture>(ImagePath::builtin("ADSTATIN"));
-	allyLabel = std::make_shared<CLabel>(10, 106, FONT_SMALL, ETextAlignment::TOPLEFT, Colors::WHITE, LIBRARY->generaltexth->allTexts[390] + ":");
-	enemyLabel = std::make_shared<CLabel>(10, 136, FONT_SMALL, ETextAlignment::TOPLEFT, Colors::WHITE, LIBRARY->generaltexth->allTexts[391] + ":");
+	const EFonts infoFont = DualScreen::isEnabled() ? FONT_MEDIUM : FONT_SMALL;
+	allyLabel = std::make_shared<CLabel>(10, 106, infoFont, ETextAlignment::TOPLEFT, Colors::WHITE, LIBRARY->generaltexth->allTexts[390] + ":");
+	enemyLabel = std::make_shared<CLabel>(10, 136, infoFont, ETextAlignment::TOPLEFT, Colors::WHITE, LIBRARY->generaltexth->allTexts[391] + ":");
 
 	int posx = allyLabel->pos.w + allyLabel->pos.x - pos.x + 4;
 	for(PlayerColor & player : allies)
@@ -186,7 +189,7 @@ CInfoBar::VisibleGameStatusInfo::VisibleGameStatusInfo()
 	{
 		hallIcons.push_back(std::make_shared<CAnimImage>(AnimationPath::builtin("itmtl"), i, 0, 6 + 42 * (int)i , 11));
 		if(halls[i])
-			hallLabels.push_back(std::make_shared<CLabel>( 26 + 42 * (int)i, 64, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, std::to_string(halls[i])));
+			hallLabels.push_back(std::make_shared<CLabel>( 26 + 42 * (int)i, 64, infoFont, ETextAlignment::CENTER, Colors::WHITE, std::to_string(halls[i])));
 	}
 }
 
@@ -198,7 +201,9 @@ CInfoBar::VisibleComponentInfo::VisibleComponentInfo(const std::vector<Component
 	auto fullRect = Rect(CInfoBar::offset, CInfoBar::offset, data_width - 2 * CInfoBar::offset, data_height - 2 * CInfoBar::offset);
 	auto textRect = fullRect;
 	auto imageRect = fullRect;
-	auto font = tiny ? FONT_TINY : FONT_SMALL;
+	const EFonts normalFont = DualScreen::isEnabled() ? FONT_MEDIUM : FONT_SMALL;
+	const EFonts compactFont = DualScreen::isEnabled() ? FONT_SMALL : FONT_TINY;
+	auto font = tiny ? compactFont : normalFont;
 	auto maxComponents = 2; 
 
 	if(!compsToDisplay.empty())
@@ -207,7 +212,7 @@ CInfoBar::VisibleComponentInfo::VisibleComponentInfo(const std::vector<Component
 		if(compsToDisplay.size() > 2)
 		{
 			size = CComponent::medium;
-			font = FONT_TINY;
+			font = compactFont;
 		}
 		if(!message.empty())
 		{
@@ -455,11 +460,13 @@ void CInfoBar::pushComponents(const std::vector<Component> & components, std::st
 void CInfoBar::prepareComponents(const std::vector<Component> & components, std::string message, int timer)
 {
 	auto imageH = CMessage::getEstimatedComponentHeight(components.size()) + (components.empty() ? 0 : 2 * CInfoBar::offset);
-	auto textH = CMessage::guessHeight(message,CInfoBar::data_width - 2 * CInfoBar::offset, FONT_SMALL);
-	auto tinyH = CMessage::guessHeight(message,CInfoBar::data_width - 2 * CInfoBar::offset, FONT_TINY);
+	const EFonts normalFont = DualScreen::isEnabled() ? FONT_MEDIUM : FONT_SMALL;
+	const EFonts compactFont = DualScreen::isEnabled() ? FONT_SMALL : FONT_TINY;
+	auto textH = CMessage::guessHeight(message,CInfoBar::data_width - 2 * CInfoBar::offset, normalFont);
+	auto tinyH = CMessage::guessHeight(message,CInfoBar::data_width - 2 * CInfoBar::offset, compactFont);
 	auto header = CMessage::guessHeader(message);
-	auto headerH = CMessage::guessHeight(header, CInfoBar::data_width - 2 * CInfoBar::offset, FONT_SMALL);
-	auto headerTinyH = CMessage::guessHeight(header, CInfoBar::data_width - 2 * CInfoBar::offset, FONT_TINY);
+	auto headerH = CMessage::guessHeight(header, CInfoBar::data_width - 2 * CInfoBar::offset, normalFont);
+	auto headerTinyH = CMessage::guessHeight(header, CInfoBar::data_width - 2 * CInfoBar::offset, compactFont);
 
 	// Order matters - priority form should be chosen first
 	if(imageH + textH < CInfoBar::data_height)

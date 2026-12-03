@@ -22,6 +22,7 @@
 #include "../gui/Shortcut.h"
 #include "../mapView/MapView.h"
 #include "render/AssetGenerator.h"
+#include "render/EFont.h"
 #include "render/IImage.h"
 #include "render/IRenderHandler.h"
 #include "../widgets/Buttons.h"
@@ -324,6 +325,8 @@ std::shared_ptr<CIntObject> AdventureMapWidget::buildResourceDateBar(const JsonN
 	}
 
 	result->setDatePosition(Point(input["date"]["x"].Integer(), input["date"]["y"].Integer()));
+	if(input["scaleToArea"].Bool())
+		result->scaleTo(area.dimensions());
 
 	return result;
 }
@@ -335,7 +338,8 @@ std::shared_ptr<CIntObject> AdventureMapWidget::buildStatusBar(const JsonNode & 
 
 	auto background = std::make_shared<CFilledTexture>(image, area);
 
-	return CGStatusBar::create(background);
+	const EFonts font = DualScreen::isEnabled() ? FONT_MEDIUM : FONT_SMALL;
+	return CGStatusBar::create(background, font);
 }
 
 std::shared_ptr<CIntObject> AdventureMapWidget::buildTexturePlayerColored(const JsonNode & input)

@@ -8,6 +8,7 @@
  *
  */
 #include "StdInc.h"
+#include <cstdint>
 #include "CResDataBar.h"
 
 #include "../CPlayerInterface.h"
@@ -67,6 +68,34 @@ void CResDataBar::setResourcePosition(const GameResID & resource, const Point & 
 	resourcePositions[resource] = position;
 }
 
+void CResDataBar::scaleTo(Point size)
+{
+	const Point originalSize(background->pos.w, background->pos.h);
+	if(size.x <= 0 || size.y <= 0 || originalSize.x <= 0 || originalSize.y <= 0)
+		return;
+
+	auto scaleCoordinate = [](int coordinate, int oldSize, int newSize)
+	{
+		return static_cast<int>((static_cast<std::int64_t>(coordinate) * newSize + oldSize / 2) / oldSize);
+	};
+
+	for(auto & entry : resourcePositions)
+	{
+		entry.second.x = scaleCoordinate(entry.second.x, originalSize.x, size.x);
+		entry.second.y = scaleCoordinate(entry.second.y, originalSize.y, size.y);
+	}
+	if(datePosition)
+	{
+		datePosition->x = scaleCoordinate(datePosition->x, originalSize.x, size.x);
+		datePosition->y = scaleCoordinate(datePosition->y, originalSize.y, size.y);
+	}
+	resourcePopupWidth = scaleCoordinate(resourcePopupWidth, originalSize.x, size.x);
+
+	background->scaleTo(size);
+	pos.w = size.x;
+	pos.h = size.y;
+}
+
 std::string CResDataBar::buildDateString()
 {
 	auto calendar = GAME->interface()->cb->getCalendar();
@@ -109,7 +138,7 @@ void CResDataBar::setPlayerColor(PlayerColor player)
 
 void CResDataBar::showPopupWindow(const Point & cursorPosition)
 {
-	if((cursorPosition.x - pos.x) > 600)
+	if((cursorPosition.x - pos.x) > resourcePopupWidth)
 		return;
 
 	// only daily income
