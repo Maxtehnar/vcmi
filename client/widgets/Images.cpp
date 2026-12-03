@@ -179,10 +179,16 @@ CFilledTexture::CFilledTexture(const ImagePath & imageName, Rect position, Rect 
 {
 	pos.w = position.w;
 	pos.h = position.h;
+	if(imageArea.w <= 0 || imageArea.h <= 0)
+		logGlobal->error("CFilledTexture received an invalid tile size: %d x %d", imageArea.w, imageArea.h);
 }
 
 void CFilledTexture::showAll(Canvas & to)
 {
+	// An invalid tile size makes the loop below fail to advance and can hang the GUI thread.
+	if(imageArea.w <= 0 || imageArea.h <= 0)
+		return;
+
 	CanvasClipRectGuard guard(to, pos);
 
 	for (int y=pos.top(); y < pos.bottom(); y+= imageArea.h)

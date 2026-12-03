@@ -122,6 +122,12 @@
 			"type": "adventureMapImage",
 			"name": "backgroundRightCenter",
 			"image": "AdvMap.pcx",
+			"sourceArea": {
+				"left": 0,
+				"top": 52,
+				"width": 7,
+				"bottom": 91
+			},
 			"area": {
 				"left": 0,
 				"top": 52,
@@ -133,6 +139,12 @@
 			"type": "adventureMapImage",
 			"name": "backgroundLeftCenter",
 			"image": "AdvMap.pcx",
+			"sourceArea": {
+				"right": 0,
+				"top": 52,
+				"width": 3,
+				"bottom": 91
+			},
 			"area": {
 				"right": 0,
 				"top": 52,
