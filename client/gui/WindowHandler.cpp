@@ -25,7 +25,8 @@ void WindowHandler::popWindow(std::shared_ptr<IShowActivatable> top)
 	if (windowsStack.back() != top)
 		throw std::runtime_error("Attempt to pop non-top window from stack!");
 	const bool wasPopup = top->isPopupWindow();
-	logGlobal->info("Dual-screen V11 window pop begin: type=%s popup=%d depth=%zu", typeid(*top).name(), wasPopup ? 1 : 0, windowsStack.size());
+	const auto * topPointer = top.get();
+	logGlobal->info("Dual-screen V11 window pop begin: type=%s popup=%d depth=%zu", typeid(*topPointer).name(), wasPopup ? 1 : 0, windowsStack.size());
 	const auto previousStage = DualScreen::setDiagnosticStage(DualScreen::DiagnosticStage::WindowTransition);
 	DualScreen::recordDiagnosticEvent(wasPopup ? DualScreen::DiagnosticEvent::PopupPopStarted : DualScreen::DiagnosticEvent::WindowPopStarted);
 
@@ -51,7 +52,8 @@ void WindowHandler::pushWindow(std::shared_ptr<IShowActivatable> newInt)
 	if (vstd::contains(windowsStack, newInt))
 		throw std::runtime_error("Attempt to add already existing window to stack!");
 	const auto previousStage = DualScreen::setDiagnosticStage(DualScreen::DiagnosticStage::WindowTransition);
-	logGlobal->info("Dual-screen V11 window push begin: type=%s popup=%d depth=%zu", typeid(*newInt).name(), isPopup ? 1 : 0, windowsStack.size() + 1);
+	const auto * newWindowPointer = newInt.get();
+	logGlobal->info("Dual-screen V11 window push begin: type=%s popup=%d depth=%zu", typeid(*newWindowPointer).name(), isPopup ? 1 : 0, windowsStack.size() + 1);
 	DualScreen::recordDiagnosticEvent(isPopup ? DualScreen::DiagnosticEvent::PopupPushStarted : DualScreen::DiagnosticEvent::WindowPushStarted);
 
 	ENGINE->events().cancelControllerInput(true);
@@ -80,7 +82,10 @@ void WindowHandler::popWindows(int howMany)
 		return; //senseless but who knows...
 	const bool wasPopup = !windowsStack.empty() && windowsStack.back()->isPopupWindow();
 	if(!windowsStack.empty())
-		logGlobal->info("Dual-screen V11 window pop-many begin: top=%s popup=%d count=%d depth=%zu", typeid(*windowsStack.back()).name(), wasPopup ? 1 : 0, howMany, windowsStack.size());
+	{
+		const auto * topPointer = windowsStack.back().get();
+		logGlobal->info("Dual-screen V11 window pop-many begin: top=%s popup=%d count=%d depth=%zu", typeid(*topPointer).name(), wasPopup ? 1 : 0, howMany, windowsStack.size());
+	}
 	const auto previousStage = DualScreen::setDiagnosticStage(DualScreen::DiagnosticStage::WindowTransition);
 	DualScreen::recordDiagnosticEvent(wasPopup ? DualScreen::DiagnosticEvent::PopupPopManyStarted : DualScreen::DiagnosticEvent::WindowPopManyStarted);
 
