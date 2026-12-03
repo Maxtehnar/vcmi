@@ -73,6 +73,7 @@ static void setEnabled(bool enabled);
 		PopupPopMany,
 		TotalRedrawRequested,
 		RedrawReentered,
+		RedrawDeferred,
 		SecondarySurfaceAttached,
 		SecondarySurfaceDetached,
 		SecondaryWorkerUnavailable,
@@ -99,6 +100,8 @@ static void setEnabled(bool enabled);
 	static void recordWindowStack(uint32_t depth, bool topIsPopup);
 	static void recordRedrawStarted();
 	static void recordRedrawFinished();
+	static bool isRedrawInProgress();
+	static void recordRedrawObject(const char * phase, const char * typeName, const void * object, uint32_t index, bool rootObject);
 	static void recordPresentStarted();
 	static void recordFramePresented(double durationMs);
 	/// Returns -1 until the first frame/present has started, otherwise milliseconds since it.

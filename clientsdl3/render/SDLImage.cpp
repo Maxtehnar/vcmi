@@ -164,7 +164,27 @@ SDL_Surface * SDLImageShared::getConvertedSurface(SDL_Palette * palette, uint32_
         return nullptr;
     }
 
+    uint32_t sourceColorKey = 0;
+    const bool hasSourceColorKey = SDL_SurfaceHasColorKey(paletteCopy)
+        && SDL_GetSurfaceColorKey(paletteCopy, &sourceColorKey);
+    const SDL_Color sourceKeyColor = hasSourceColorKey
+        ? CSDL_Ext::getColor(paletteCopy, sourceColorKey)
+        : SDL_Color{};
+
     SDL_Surface * converted = SDL_ConvertSurface(paletteCopy, static_cast<SDL_PixelFormat>(format));
+    if (converted && hasSourceColorKey)
+    {
+        // SDL_ConvertSurface may leave an indexed color key expressed in the source
+        // format. Re-map its palette color to the converted format so index 0 stays
+        // transparent when the cached surface is blitted.
+        const uint32_t convertedColorKey = CSDL_Ext::mapColor(converted, sourceKeyColor);
+        if (!SDL_SetSurfaceColorKey(converted, true, convertedColorKey))
+        {
+            logGlobal->warn("V12: failed to preserve palette color key for '%s': %s", sourceName, SDL_GetError());
+            SDL_DestroySurface(converted);
+            converted = nullptr;
+        }
+    }
     SDL_DestroySurface(paletteCopy);
     const double conversionMs = std::chrono::duration<double, std::milli>(Clock::now() - conversionStart).count();
     conversionTotalMs += conversionMs;

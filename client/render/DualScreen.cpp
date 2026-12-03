@@ -61,6 +61,14 @@ std::atomic<uint64_t> diagnosticPresentTotalUs{0};
 std::atomic<uint64_t> diagnosticPresentMaxUs{0};
 std::atomic<uint32_t> diagnosticStageCode{0};
 std::atomic<uint64_t> diagnosticStageStartNs{0};
+std::atomic<const char *> diagnosticRedrawRootPhase{"none"};
+std::atomic<const char *> diagnosticRedrawRootType{"none"};
+std::atomic<uintptr_t> diagnosticRedrawRootAddress{0};
+std::atomic<uint32_t> diagnosticRedrawRootIndex{0};
+std::atomic<const char *> diagnosticRedrawPhase{"none"};
+std::atomic<const char *> diagnosticRedrawObjectType{"none"};
+std::atomic<uintptr_t> diagnosticRedrawObjectAddress{0};
+std::atomic<uint32_t> diagnosticRedrawObjectIndex{0};
 
 uint64_t diagnosticNowNs()
 {
@@ -107,6 +115,7 @@ const char * diagnosticEventName(uint32_t code)
 		case DualScreen::DiagnosticEvent::PopupPopMany: return "popup_pop_many";
 		case DualScreen::DiagnosticEvent::TotalRedrawRequested: return "total_redraw_requested";
 		case DualScreen::DiagnosticEvent::RedrawReentered: return "redraw_reentered";
+		case DualScreen::DiagnosticEvent::RedrawDeferred: return "redraw_deferred";
 		case DualScreen::DiagnosticEvent::SecondarySurfaceAttached: return "secondary_surface_attached";
 		case DualScreen::DiagnosticEvent::SecondarySurfaceDetached: return "secondary_surface_detached";
 		case DualScreen::DiagnosticEvent::SecondaryWorkerUnavailable: return "secondary_worker_unavailable";
@@ -396,6 +405,29 @@ void DualScreen::recordRedrawFinished()
 	}
 }
 
+bool DualScreen::isRedrawInProgress()
+{
+	return diagnosticRedrawStartNs.load(std::memory_order_acquire) != 0;
+}
+
+void DualScreen::recordRedrawObject(const char * phase, const char * typeName, const void * object, uint32_t index, bool rootObject)
+{
+	if(!isEnabled())
+		return;
+
+	if(rootObject)
+	{
+		diagnosticRedrawRootPhase.store(phase ? phase : "unknown", std::memory_order_relaxed);
+		diagnosticRedrawRootType.store(typeName ? typeName : "unknown", std::memory_order_relaxed);
+		diagnosticRedrawRootAddress.store(reinterpret_cast<uintptr_t>(object), std::memory_order_relaxed);
+		diagnosticRedrawRootIndex.store(index, std::memory_order_relaxed);
+	}
+	diagnosticRedrawPhase.store(phase ? phase : "unknown", std::memory_order_relaxed);
+	diagnosticRedrawObjectType.store(typeName ? typeName : "unknown", std::memory_order_relaxed);
+	diagnosticRedrawObjectAddress.store(reinterpret_cast<uintptr_t>(object), std::memory_order_relaxed);
+	diagnosticRedrawObjectIndex.store(index, std::memory_order_relaxed);
+}
+
 void DualScreen::recordPresentStarted()
 {
 	diagnosticPresentStartNs.store(diagnosticNowNs(), std::memory_order_release);
@@ -438,6 +470,10 @@ std::string DualScreen::diagnosticsSnapshot()
 	const uint32_t stageCode = diagnosticStageCode.load(std::memory_order_acquire);
 	const uint64_t stageStart = diagnosticStageStartNs.load(std::memory_order_relaxed);
 	const int64_t stageAgeMs = stageCode != 0 && stageStart != 0 && nowNs >= stageStart ? static_cast<int64_t>((nowNs - stageStart) / 1000000) : -1;
+	const char * redrawRootPhase = diagnosticRedrawRootPhase.load(std::memory_order_relaxed);
+	const char * redrawRootType = diagnosticRedrawRootType.load(std::memory_order_relaxed);
+	const char * redrawPhase = diagnosticRedrawPhase.load(std::memory_order_relaxed);
+	const char * redrawObjectType = diagnosticRedrawObjectType.load(std::memory_order_relaxed);
 	out << "native_stage=" << diagnosticStageName(stageCode) << '\n';
 	out << "native_stage_age_ms=" << stageAgeMs << '\n';
 	out << "dual_screen_enabled=" << (isEnabled() ? 1 : 0) << '\n';
@@ -450,6 +486,14 @@ std::string DualScreen::diagnosticsSnapshot()
 	out << "redraw_count=" << redraws << '\n';
 	out << "redraw_avg_ms=" << (redraws ? static_cast<double>(diagnosticRedrawTotalUs.load(std::memory_order_relaxed)) / redraws / 1000.0 : 0.0) << '\n';
 	out << "redraw_max_ms=" << static_cast<double>(diagnosticRedrawMaxUs.load(std::memory_order_relaxed)) / 1000.0 << '\n';
+	out << "redraw_root_phase=" << (redrawRootPhase ? redrawRootPhase : "unknown") << '\n';
+	out << "redraw_root_type=" << (redrawRootType ? redrawRootType : "unknown") << '\n';
+	out << "redraw_root_address=0x" << std::hex << diagnosticRedrawRootAddress.load(std::memory_order_relaxed) << std::dec << '\n';
+	out << "redraw_root_index=" << diagnosticRedrawRootIndex.load(std::memory_order_relaxed) << '\n';
+	out << "redraw_phase=" << (redrawPhase ? redrawPhase : "unknown") << '\n';
+	out << "redraw_object_type=" << (redrawObjectType ? redrawObjectType : "unknown") << '\n';
+	out << "redraw_object_address=0x" << std::hex << diagnosticRedrawObjectAddress.load(std::memory_order_relaxed) << std::dec << '\n';
+	out << "redraw_object_index=" << diagnosticRedrawObjectIndex.load(std::memory_order_relaxed) << '\n';
 	out << "present_in_progress_ms=" << presentInProgressMs << '\n';
 	out << "present_avg_ms=" << (frames ? static_cast<double>(diagnosticPresentTotalUs.load(std::memory_order_relaxed)) / frames / 1000.0 : 0.0) << '\n';
 	out << "present_max_ms=" << static_cast<double>(diagnosticPresentMaxUs.load(std::memory_order_relaxed)) / 1000.0 << '\n';

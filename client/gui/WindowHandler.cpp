@@ -164,8 +164,12 @@ void WindowHandler::processPendingRedraws()
 
 	Canvas target = ENGINE->screenHandler().getScreenCanvas();
 
+	uint32_t index = 0;
 	for(CIntObject * object : pending)
+	{
+		DualScreen::recordRedrawObject("pending", typeid(*object).name(), object, index++, true);
 		object->showAll(target);
+	}
 }
 
 void WindowHandler::totalRedrawImpl()
@@ -174,11 +178,18 @@ void WindowHandler::totalRedrawImpl()
 
 	Canvas target = ENGINE->screenHandler().getScreenCanvas();
 
+	uint32_t index = 0;
 	for(auto & elem : windowsStack)
+	{
+		DualScreen::recordRedrawObject("window_stack", typeid(*elem).name(), elem.get(), index++, true);
 		elem->showAll(target);
+	}
 
 	if(overlay)
+	{
+		DualScreen::recordRedrawObject("overlay", typeid(*overlay).name(), overlay, 0, true);
 		overlay->showAll(target);
+	}
 }
 
 void WindowHandler::simpleRedraw()
@@ -226,10 +237,16 @@ void WindowHandler::simpleRedrawImpl()
 	Canvas target = ENGINE->screenHandler().getScreenCanvas();
 
 	if(!windowsStack.empty())
+	{
+		DualScreen::recordRedrawObject("active_window", typeid(*windowsStack.back()).name(), windowsStack.back().get(), 0, true);
 		windowsStack.back()->show(target); //blit active interface/window
+	}
 
 	if(overlay)
+	{
+		DualScreen::recordRedrawObject("overlay", typeid(*overlay).name(), overlay, 0, true);
 		overlay->showAll(target);
+	}
 }
 
 void WindowHandler::onScreenResize()

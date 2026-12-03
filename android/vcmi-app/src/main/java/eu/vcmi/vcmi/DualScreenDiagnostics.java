@@ -445,14 +445,14 @@ final class DualScreenDiagnostics {
                 ? context.getExternalFilesDirs(null) : new File[]{context.getExternalFilesDir(null)};
         if (directories != null) {
             for (final File base : directories) {
-                if (base != null && isRemovable(base) && isWritableExternal(base)) {
+                if (base != null && !isRemovable(base) && isWritableExternal(base)) {
                     final File candidate = new File(base, "vcmi-diagnostics");
                     if (ensureWritable(candidate))
                         return candidate;
                 }
             }
             for (final File base : directories) {
-                if (base != null && isWritableExternal(base)) {
+                if (base != null && isRemovable(base) && isWritableExternal(base)) {
                     final File candidate = new File(base, "vcmi-diagnostics");
                     if (ensureWritable(candidate))
                         return candidate;
@@ -488,14 +488,28 @@ final class DualScreenDiagnostics {
     }
 
     private static boolean ensureWritable(final File directory) {
+        File probe = null;
+        boolean writable = false;
         try {
             if (!directory.exists() && !directory.mkdirs())
                 return false;
-            return directory.isDirectory() && directory.canWrite()
-                    && directory.getUsableSpace() > 16L * 1024L * 1024L;
+            if (!directory.isDirectory() || !directory.canWrite()
+                    || directory.getUsableSpace() <= 16L * 1024L * 1024L)
+                return false;
+
+            probe = File.createTempFile("vcmi-write-probe-", ".tmp", directory);
+            try (FileOutputStream stream = new FileOutputStream(probe, false)) {
+                stream.write(new byte[]{0x56, 0x43, 0x4d, 0x49});
+                stream.getFD().sync();
+            }
+            writable = true;
         } catch (final Exception ignored) {
-            return false;
+            writable = false;
+        } finally {
+            if (probe != null && probe.exists() && !probe.delete())
+                writable = false;
         }
+        return writable;
     }
 
     private static void appendTimeline(final String line) {

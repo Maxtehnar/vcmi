@@ -16,7 +16,10 @@
 #include "Shortcut.h"
 #include "render/Canvas.h"
 #include "render/IScreenHandler.h"
+#include "render/DualScreen.h"
 #include "../windows/CMessage.h"
+
+#include <typeinfo>
 
 CIntObject::CIntObject(int used_, Point pos_):
 	parent_m(nullptr),
@@ -55,9 +58,16 @@ void CIntObject::show(Canvas & to)
 
 void CIntObject::showAll(Canvas & to)
 {
+	uint32_t index = 0;
 	for(auto & elem : children)
+	{
 		if(elem->recActions & SHOWALL)
+		{
+			DualScreen::recordRedrawObject("child", typeid(*elem).name(), elem, index, false);
 			elem->showAll(to);
+		}
+		++index;
+	}
 }
 
 void CIntObject::activate()
@@ -236,6 +246,8 @@ void CIntObject::removeChild(CIntObject * child, bool adjustPosition)
 
 void CIntObject::redraw()
 {
+	static thread_local bool immediateRedrawActive = false;
+
 	//currently most of calls come from active objects so this check won't affect them
 	//it should fix glitches when called by inactive elements located below active window
 	if (isActive())
@@ -253,6 +265,42 @@ void CIntObject::redraw()
 				return;
 			}
 
+			// A GUI-thread redraw requested while another redraw is traversing the widget
+			// tree must not recursively call showAll(). Queue it for the next frame instead.
+			if(DualScreen::isEnabled() && (DualScreen::isRedrawInProgress() || immediateRedrawActive))
+			{
+				DualScreen::recordDiagnosticEvent(DualScreen::DiagnosticEvent::RedrawDeferred);
+				ENGINE->windows().requestRedraw(this);
+				return;
+			}
+
+			struct ImmediateRedrawScope
+			{
+				bool & active;
+				bool enabled;
+				DualScreen::DiagnosticStage previousStage;
+				ImmediateRedrawScope(bool & flag, bool on)
+					: active(flag), enabled(on), previousStage(DualScreen::DiagnosticStage::Idle)
+				{
+					if(enabled)
+				{
+						active = true;
+						previousStage = DualScreen::setDiagnosticStage(DualScreen::DiagnosticStage::WindowRedraw);
+						DualScreen::recordRedrawStarted();
+				}
+				}
+				~ImmediateRedrawScope()
+				{
+					if(enabled)
+				{
+						DualScreen::recordRedrawFinished();
+						DualScreen::setDiagnosticStage(previousStage);
+						active = false;
+				}
+				}
+			} redrawScope(immediateRedrawActive, DualScreen::isEnabled());
+
+			DualScreen::recordRedrawObject("immediate", typeid(*this).name(), this, 0, true);
 			Canvas buffer = ENGINE->screenHandler().getScreenCanvas();
 			showAll(buffer);
 		}
