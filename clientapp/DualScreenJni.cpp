@@ -110,6 +110,17 @@ JNIEXPORT void JNICALL Java_eu_vcmi_vcmi_DualScreenBridge_nativeSecondaryMouse(J
 	pushMouseEvent(action, x, y);
 }
 
+JNIEXPORT jlong JNICALL Java_eu_vcmi_vcmi_DualScreenDiagnostics_nativeFrameAgeMs(JNIEnv *, jclass)
+{
+	return static_cast<jlong>(DualScreen::frameAgeMs());
+}
+
+JNIEXPORT jstring JNICALL Java_eu_vcmi_vcmi_DualScreenDiagnostics_nativeDiagnosticsSnapshot(JNIEnv * env, jclass)
+{
+	const std::string snapshot = DualScreen::diagnosticsSnapshot();
+	return env->NewStringUTF(snapshot.c_str());
+}
+
 }
 
 #endif

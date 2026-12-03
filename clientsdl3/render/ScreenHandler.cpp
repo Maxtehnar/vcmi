@@ -1127,9 +1127,11 @@ void ScreenHandler::updateScreenTexture()
         void * lockedPixels = nullptr;
         int lockedPitch = 0;
         const auto lockStart = Clock::now();
+        DualScreen::setDiagnosticStage(DualScreen::DiagnosticStage::TextureLock);
         if (!SDL_LockTexture(screenTexture, dualScreen ? &destination : nullptr, &lockedPixels, &lockedPitch))
         {
             ++lockFailures;
+            DualScreen::recordDiagnosticEvent(DualScreen::DiagnosticEvent::TextureLockFailed);
             if (!lockFallbackWarned)
             {
                 logGlobal->warn("Dual-screen V10: SDL_LockTexture failed, trying SDL_UpdateTexture fallback: %s", SDL_GetError());
@@ -1137,8 +1139,10 @@ void ScreenHandler::updateScreenTexture()
             }
             const auto * fallbackSource = static_cast<const uint8_t *>(sourceSurface->pixels) + static_cast<size_t>(firstSourceRow) * sourceSurface->pitch;
             const auto fallbackStart = Clock::now();
+            DualScreen::setDiagnosticStage(DualScreen::DiagnosticStage::TextureUpdateFallback);
             const bool fallbackOk = SDL_UpdateTexture(screenTexture, dualScreen ? &destination : nullptr, fallbackSource, sourceSurface->pitch);
             const auto fallbackEnd = Clock::now();
+            DualScreen::setDiagnosticStage(DualScreen::DiagnosticStage::Idle);
             copyTotalMs += std::chrono::duration<double, std::milli>(fallbackEnd - fallbackStart).count();
             if (fallbackOk)
                 ++uploads;
@@ -1153,17 +1157,22 @@ void ScreenHandler::updateScreenTexture()
         }
         if (lockedPitch < static_cast<int>(rowBytes))
         {
+            DualScreen::setDiagnosticStage(DualScreen::DiagnosticStage::TextureUnlock);
             SDL_UnlockTexture(screenTexture);
+            DualScreen::setDiagnosticStage(DualScreen::DiagnosticStage::Idle);
             ++lockFailures;
             return false;
         }
+        DualScreen::setDiagnosticStage(DualScreen::DiagnosticStage::TextureCopy);
         const auto * source = static_cast<const uint8_t *>(sourceSurface->pixels) + static_cast<size_t>(firstSourceRow) * sourceSurface->pitch;
         auto * target = static_cast<uint8_t *>(lockedPixels);
         for (int y = 0; y < uploadHeight; ++y)
             std::memcpy(target + static_cast<size_t>(y) * lockedPitch,
                 source + static_cast<size_t>(y) * sourceSurface->pitch, rowBytes);
         const auto copyEnd = Clock::now();
+        DualScreen::setDiagnosticStage(DualScreen::DiagnosticStage::TextureUnlock);
         SDL_UnlockTexture(screenTexture);
+        DualScreen::setDiagnosticStage(DualScreen::DiagnosticStage::Idle);
         const auto unlockEnd = Clock::now();
         lockTotalMs += std::chrono::duration<double, std::milli>(copyStart - lockStart).count();
         copyTotalMs += std::chrono::duration<double, std::milli>(copyEnd - copyStart).count();
@@ -1241,6 +1250,10 @@ void ScreenHandler::clearPresentedCanvas(GpuRenderLayer layer)
 
 void ScreenHandler::presentScreenTexture()
 {
+	DualScreen::setDiagnosticStage(DualScreen::DiagnosticStage::DualPresent);
+	using DiagnosticClock = std::chrono::steady_clock;
+	const auto diagnosticStart = DiagnosticClock::now();
+	DualScreen::recordPresentStarted();
 	SDL_Renderer * renderer = GpuResources::get().renderer();
 
 	// a layer may still be bound from rendering into it
@@ -1255,8 +1268,12 @@ void ScreenHandler::presentScreenTexture()
 	else
 		composeFrame();
 
+	DualScreen::setDiagnosticStage(DualScreen::DiagnosticStage::CursorRender);
 	ENGINE->cursor().render();
+	DualScreen::setDiagnosticStage(DualScreen::DiagnosticStage::RenderPresent);
 	SDL_RenderPresent(renderer);
+	DualScreen::recordFramePresented(std::chrono::duration<double, std::milli>(DiagnosticClock::now() - diagnosticStart).count());
+	DualScreen::setDiagnosticStage(DualScreen::DiagnosticStage::Idle);
 }
 
 void ScreenHandler::composeFrame() const
@@ -1334,6 +1351,7 @@ void ScreenHandler::presentDualScreen() const
 			// synchronization point; measure it independently from the Java surface copy.
 			const SDL_Rect firstPage = {0, 0, DualScreen::PAGE_WIDTH, DualScreen::PAGE_HEIGHT};
 			const auto readbackStart = Clock::now();
+			DualScreen::setDiagnosticStage(DualScreen::DiagnosticStage::GpuReadback);
 			SDL_Surface * pixels = SDL_RenderReadPixels(renderer, &firstPage);
 			readbackMs = std::chrono::duration<double, std::milli>(Clock::now() - readbackStart).count();
 
@@ -1353,6 +1371,7 @@ void ScreenHandler::presentDualScreen() const
 
 				SDL_Surface * source = converted != nullptr ? converted : pixels;
 				const auto copyStart = Clock::now();
+				DualScreen::setDiagnosticStage(DualScreen::DiagnosticStage::SecondaryEnqueue);
 				DualScreen::presentSecondaryPage(source->pixels, source->w, source->h, source->pitch, order);
 				copyMs = std::chrono::duration<double, std::milli>(Clock::now() - copyStart).count();
 
@@ -1378,6 +1397,7 @@ void ScreenHandler::presentDualScreen() const
 	const bool secondaryUpdated = screen != nullptr && DualScreen::secondaryDue();
 	if(secondaryUpdated)
 	{
+		DualScreen::setDiagnosticStage(DualScreen::DiagnosticStage::SecondaryEnqueue);
 		const auto copyStart = std::chrono::steady_clock::now();
 		DualScreen::presentSecondaryPage(screen->pixels, DualScreen::PAGE_WIDTH, DualScreen::PAGE_HEIGHT, screen->pitch, DualScreen::PixelOrder::ARGB8888);
 		copyMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - copyStart).count();

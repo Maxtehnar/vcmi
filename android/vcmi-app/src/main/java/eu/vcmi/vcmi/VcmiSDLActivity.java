@@ -145,6 +145,7 @@ public class VcmiSDLActivity extends SDLActivity
     {
         super.onResume();
         Notifications.setForeground(this, true);
+        DualScreenDiagnostics.setForeground(true);
         scheduleInputFocusRestore();
     }
 
@@ -152,6 +153,7 @@ public class VcmiSDLActivity extends SDLActivity
     protected void onPause()
     {
         Notifications.setForeground(this, false);
+        DualScreenDiagnostics.setForeground(false);
         super.onPause();
     }
 

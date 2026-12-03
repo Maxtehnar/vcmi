@@ -20,6 +20,7 @@
 #include "IImage.h"
 #include "render/Graphics.h"
 #include "render/IFont.h"
+#include "render/DualScreen.h"
 
 #include "CMT.h"
 #include "render/SDLImage.h"
@@ -147,7 +148,10 @@ static SDL_Texture * uploadSurfaceRegion(SDL_Surface * surface, const Rect & are
 	const SDL_Rect destination{0, 0, area.w, area.h};
 	const auto * pixels = static_cast<const uint8_t *>(surface->pixels) + static_cast<size_t>(area.y) * surface->pitch + static_cast<size_t>(area.x) * bytesPerPixel;
 
-	if(!SDL_UpdateTexture(texture, &destination, pixels, surface->pitch))
+	const auto previousStage = DualScreen::setDiagnosticStage(DualScreen::DiagnosticStage::CanvasSurfaceUpload);
+	const bool uploaded = SDL_UpdateTexture(texture, &destination, pixels, surface->pitch);
+	DualScreen::setDiagnosticStage(previousStage);
+	if(!uploaded)
 		return nullptr;
 
 	return texture;

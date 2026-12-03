@@ -18,11 +18,16 @@
 #include "render/Canvas.h"
 #include "render/IScreenHandler.h"
 #include "render/Colors.h"
+#include "render/DualScreen.h"
 
 void WindowHandler::popWindow(std::shared_ptr<IShowActivatable> top)
 {
 	if (windowsStack.back() != top)
 		throw std::runtime_error("Attempt to pop non-top window from stack!");
+	const bool wasPopup = top->isPopupWindow();
+	logGlobal->info("Dual-screen V11 window pop begin: type=%s popup=%d depth=%zu", typeid(*top).name(), wasPopup ? 1 : 0, windowsStack.size());
+	const auto previousStage = DualScreen::setDiagnosticStage(DualScreen::DiagnosticStage::WindowTransition);
+	DualScreen::recordDiagnosticEvent(wasPopup ? DualScreen::DiagnosticEvent::PopupPopStarted : DualScreen::DiagnosticEvent::WindowPopStarted);
 
 	ENGINE->events().cancelControllerInput(false);
 	top->deactivate();
@@ -31,6 +36,9 @@ void WindowHandler::popWindow(std::shared_ptr<IShowActivatable> top)
 	if(!windowsStack.empty())
 		windowsStack.back()->activate();
 
+	DualScreen::setDiagnosticStage(previousStage);
+	DualScreen::recordDiagnosticEvent(wasPopup ? DualScreen::DiagnosticEvent::PopupPop : DualScreen::DiagnosticEvent::WindowPop);
+	DualScreen::recordWindowStack(static_cast<uint32_t>(windowsStack.size()), !windowsStack.empty() && windowsStack.back()->isPopupWindow());
 	totalRedraw();
 }
 
@@ -38,9 +46,13 @@ void WindowHandler::pushWindow(std::shared_ptr<IShowActivatable> newInt)
 {
 	if (newInt == nullptr)
 		throw std::runtime_error("Attempt to push null window onto windows stack!");
+	const bool isPopup = newInt->isPopupWindow();
 
 	if (vstd::contains(windowsStack, newInt))
 		throw std::runtime_error("Attempt to add already existing window to stack!");
+	const auto previousStage = DualScreen::setDiagnosticStage(DualScreen::DiagnosticStage::WindowTransition);
+	logGlobal->info("Dual-screen V11 window push begin: type=%s popup=%d depth=%zu", typeid(*newInt).name(), isPopup ? 1 : 0, windowsStack.size() + 1);
+	DualScreen::recordDiagnosticEvent(isPopup ? DualScreen::DiagnosticEvent::PopupPushStarted : DualScreen::DiagnosticEvent::WindowPushStarted);
 
 	ENGINE->events().cancelControllerInput(true);
 	if(!windowsStack.empty())
@@ -48,6 +60,9 @@ void WindowHandler::pushWindow(std::shared_ptr<IShowActivatable> newInt)
 	windowsStack.push_back(newInt);
 	ENGINE->cursor().set(Cursor::Map::POINTER);
 	newInt->activate();
+	DualScreen::setDiagnosticStage(previousStage);
+	DualScreen::recordDiagnosticEvent(isPopup ? DualScreen::DiagnosticEvent::PopupPush : DualScreen::DiagnosticEvent::WindowPush);
+	DualScreen::recordWindowStack(static_cast<uint32_t>(windowsStack.size()), isPopup);
 	totalRedraw();
 }
 
@@ -63,6 +78,11 @@ void WindowHandler::popWindows(int howMany)
 {
 	if(!howMany)
 		return; //senseless but who knows...
+	const bool wasPopup = !windowsStack.empty() && windowsStack.back()->isPopupWindow();
+	if(!windowsStack.empty())
+		logGlobal->info("Dual-screen V11 window pop-many begin: top=%s popup=%d count=%d depth=%zu", typeid(*windowsStack.back()).name(), wasPopup ? 1 : 0, howMany, windowsStack.size());
+	const auto previousStage = DualScreen::setDiagnosticStage(DualScreen::DiagnosticStage::WindowTransition);
+	DualScreen::recordDiagnosticEvent(wasPopup ? DualScreen::DiagnosticEvent::PopupPopManyStarted : DualScreen::DiagnosticEvent::WindowPopManyStarted);
 
 	assert(windowsStack.size() >= howMany);
 	ENGINE->events().cancelControllerInput(false);
@@ -78,6 +98,9 @@ void WindowHandler::popWindows(int howMany)
 		windowsStack.back()->activate();
 		totalRedraw();
 	}
+	DualScreen::setDiagnosticStage(previousStage);
+	DualScreen::recordDiagnosticEvent(wasPopup ? DualScreen::DiagnosticEvent::PopupPopMany : DualScreen::DiagnosticEvent::WindowPopMany);
+	DualScreen::recordWindowStack(static_cast<uint32_t>(windowsStack.size()), !windowsStack.empty() && windowsStack.back()->isPopupWindow());
 	ENGINE->fakeMouseMove();
 }
 
@@ -103,6 +126,7 @@ bool WindowHandler::isTopWindow(IShowActivatable * window) const
 
 void WindowHandler::totalRedraw()
 {
+	DualScreen::recordDiagnosticEvent(DualScreen::DiagnosticEvent::TotalRedrawRequested);
 	totalRedrawRequested = true;
 }
 
@@ -154,6 +178,34 @@ void WindowHandler::totalRedrawImpl()
 
 void WindowHandler::simpleRedraw()
 {
+	static thread_local bool inSimpleRedraw = false;
+	if(DualScreen::isEnabled() && inSimpleRedraw)
+	{
+		DualScreen::recordDiagnosticEvent(DualScreen::DiagnosticEvent::RedrawReentered);
+		return; // recursive redraw is not a valid nested operation; preserve the outer frame
+	}
+	struct RedrawScope
+	{
+		bool & active;
+		bool enabled;
+		RedrawScope(bool & flag, bool on) : active(flag), enabled(on)
+		{
+			if(enabled)
+			{
+				active = true;
+				DualScreen::recordRedrawStarted();
+			}
+		}
+		~RedrawScope()
+		{
+			if(enabled)
+			{
+				DualScreen::recordRedrawFinished();
+				active = false;
+			}
+		}
+	} redrawScope(inSimpleRedraw, DualScreen::isEnabled());
+
 	processPendingRedraws();
 
 	if (totalRedrawRequested)

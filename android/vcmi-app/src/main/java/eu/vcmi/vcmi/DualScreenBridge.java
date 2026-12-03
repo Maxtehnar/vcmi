@@ -77,6 +77,7 @@ public final class DualScreenBridge
             if (dir != null && new File(dir, DISABLE_MARKER).exists())
             {
                 Log.i(DualScreenBridge.class, "dual screen disabled by " + DISABLE_MARKER);
+                DualScreenDiagnostics.start(activity, false);
                 nativeSetGpuCanvasEnabled(false);
                 nativeSetEnabled(false);
                 return;
@@ -105,6 +106,7 @@ public final class DualScreenBridge
 
         Log.i(DualScreenBridge.class, "second display: " + (secondaryDisplay == null ? "none" : secondaryDisplay.toString()));
         nativeSetEnabled(secondaryDisplay != null);
+        DualScreenDiagnostics.start(activity, secondaryDisplay != null);
     }
 
     /** Shows the first page of the canvas on the second display, if one was found by prepare(). */
@@ -128,6 +130,7 @@ public final class DualScreenBridge
             presentation = null;
             secondaryDisplay = null;
             nativeSetEnabled(false);
+            DualScreenDiagnostics.setDualScreenExpected(false);
             Toast.makeText(activity, "VCMI dual screen is off: " + ex, Toast.LENGTH_LONG).show();
         }
     }
@@ -186,17 +189,20 @@ public final class DualScreenBridge
                 @Override
                 public void surfaceCreated(final SurfaceHolder holder)
                 {
+                    DualScreenDiagnostics.note("secondary_surface_created");
                     nativeSetSecondarySurface(holder.getSurface());
                 }
 
                 @Override
                 public void surfaceChanged(final SurfaceHolder holder, final int format, final int width, final int height)
                 {
+                    DualScreenDiagnostics.note("secondary_surface_changed format=" + format + " size=" + width + "x" + height);
                 }
 
                 @Override
                 public void surfaceDestroyed(final SurfaceHolder holder)
                 {
+                    DualScreenDiagnostics.note("secondary_surface_destroyed");
                     nativeSetSecondarySurface(null);
                 }
             });

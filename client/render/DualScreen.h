@@ -12,6 +12,7 @@
 #include "../../Global.h"
 
 #include <cstdint>
+#include <string>
 
 #ifdef VCMI_ANDROID
 struct ANativeWindow;
@@ -54,6 +55,56 @@ static void setEnabled(bool enabled);
 	/// Opt-in experimental GPU canvas path. Disabled by default; enable with dualscreen.gpu.on.
 	static bool gpuCanvasEnabled();
 	static void setGpuCanvasEnabled(bool enabled);
+
+	/// Lightweight diagnostics shared with the Android-side watchdog.
+	enum class DiagnosticEvent : uint32_t
+	{
+		WindowPushStarted = 1,
+		WindowPush,
+		PopupPushStarted,
+		PopupPush,
+		WindowPopStarted,
+		WindowPop,
+		PopupPopStarted,
+		PopupPop,
+		WindowPopManyStarted,
+		WindowPopMany,
+		PopupPopManyStarted,
+		PopupPopMany,
+		TotalRedrawRequested,
+		RedrawReentered,
+		SecondarySurfaceAttached,
+		SecondarySurfaceDetached,
+		SecondaryWorkerUnavailable,
+		TextureLockFailed
+	};
+	enum class DiagnosticStage : uint32_t
+	{
+		Idle = 0,
+		WindowRedraw,
+		WindowTransition,
+		TextureLock,
+		TextureUpdateFallback,
+		TextureCopy,
+		TextureUnlock,
+		CanvasSurfaceUpload,
+		DualPresent,
+		GpuReadback,
+		SecondaryEnqueue,
+		CursorRender,
+		RenderPresent
+	};
+	static void recordDiagnosticEvent(DiagnosticEvent event);
+	static DiagnosticStage setDiagnosticStage(DiagnosticStage stage);
+	static void recordWindowStack(uint32_t depth, bool topIsPopup);
+	static void recordRedrawStarted();
+	static void recordRedrawFinished();
+	static void recordPresentStarted();
+	static void recordFramePresented(double durationMs);
+	/// Returns -1 until the first frame/present has started, otherwise milliseconds since it.
+	static int64_t frameAgeMs();
+	/// A lock-free snapshot safe to request from the Java watchdog thread.
+	static std::string diagnosticsSnapshot();
 
 	/// size of the panel area in canvas units (what the real touches of the main window cover)
 	static int panelWidth();
