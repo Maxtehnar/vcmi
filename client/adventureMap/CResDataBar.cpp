@@ -16,6 +16,7 @@
 #include "render/DualScreen.h"
 #include "render/Colors.h"
 #include "render/EFont.h"
+#include "render/IFont.h"
 #include "../GameEngine.h"
 #include "../GameInstance.h"
 #include "../gui/TextAlignment.h"
@@ -27,12 +28,43 @@
 #include "../../lib/CPlayerState.h"
 #include "../../lib/callback/CCallback.h"
 #include "../../lib/texts/CGeneralTextHandler.h"
+#include "../../lib/texts/TextOperations.h"
 #include "../../lib/ResourceSet.h"
 #include "../../lib/StartInfo.h"
 #include "../../lib/GameLibrary.h"
 #include "../../lib/entities/ResourceTypeHandler.h"
 #include "../../lib/mapObjects/IOwnableObject.h"
 #include "../../lib/networkPacks/Component.h"
+
+#include <algorithm>
+#include <array>
+#include <utility>
+
+namespace
+{
+	std::pair<EFonts, std::string> fitDualScreenText(std::string text, int maxWidth, int maxHeight)
+	{
+		if (maxWidth <= 0 || maxHeight <= 0)
+			return {FONT_TINY, {}};
+
+		const auto widthLimit = static_cast<size_t>(maxWidth);
+		const auto heightLimit = static_cast<size_t>(maxHeight);
+		static constexpr std::array fonts = {FONT_BIG, FONT_MEDIUM, FONT_SMALL, FONT_TINY};
+		for (const auto font : fonts)
+		{
+			const auto fontData = ENGINE->renderHandler().loadFont(font);
+			if (fontData->getLineHeight() <= heightLimit && fontData->getStringWidth(text) <= widthLimit)
+				return {font, text};
+		}
+
+		const auto fontData = ENGINE->renderHandler().loadFont(FONT_TINY);
+		if (fontData->getLineHeight() > heightLimit)
+			return {FONT_TINY, {}};
+		while (!text.empty() && fontData->getStringWidth(text) > widthLimit)
+			TextOperations::trimRightUnicode(text);
+		return {FONT_TINY, text};
+	}
+}
 
 CResDataBar::CResDataBar(const ImagePath & imageName, const Point & position)
 {
@@ -96,9 +128,15 @@ void CResDataBar::scaleTo(Point size)
 	pos.h = size.y;
 }
 
-std::string CResDataBar::buildDateString()
+std::string CResDataBar::buildDateString(bool compact)
 {
 	auto calendar = GAME->interface()->cb->getCalendar();
+	if (compact)
+	{
+		return "M" + std::to_string(calendar.getMonth())
+			+ " W" + std::to_string(calendar.getWeek())
+			+ " D" + std::to_string(calendar.getDayOfWeek());
+	}
 
 	MetaString date;
 	date.appendTextID("vcmi.adventureMap.dateFormat");
@@ -116,19 +154,51 @@ void CResDataBar::showAll(Canvas & to)
 {
 	CIntObject::showAll(to);
 
-	// The upper screen is viewed at native size on the handheld, so make its resource
-	// counters easier to read without changing the regular one-screen interface.
-	const EFonts resourceFont = DualScreen::isEnabled() ? FONT_MEDIUM : FONT_SMALL;
-	//TODO: all this should be labels, but they require proper text update on change
-	for (auto & entry : resourcePositions)
+	const bool dualScreen = DualScreen::isEnabled();
+	if (!dualScreen)
 	{
-		std::string text = std::to_string(GAME->interface()->cb->getResourceAmount(entry.first));
+		for (const auto & entry : resourcePositions)
+		{
+			const std::string text = std::to_string(GAME->interface()->cb->getResourceAmount(entry.first));
+			to.drawText(pos.topLeft() + entry.second, FONT_SMALL, Colors::WHITE, ETextAlignment::TOPLEFT, text);
+		}
+		if (datePosition)
+			to.drawText(pos.topLeft() + *datePosition, FONT_SMALL, Colors::WHITE, ETextAlignment::TOPLEFT, buildDateString());
+		return;
+	}
 
-		to.drawText(pos.topLeft() + entry.second, resourceFont, Colors::WHITE, ETextAlignment::TOPLEFT, text);
+	// Select the largest font that fits each resource slot on the RG DS panel.
+	//TODO: all this should be labels, but they require proper text update on change
+	for (const auto & entry : resourcePositions)
+	{
+		const int x = entry.second.x;
+		const int y = entry.second.y;
+		if (x >= pos.w || y >= pos.h)
+			continue;
+
+		int slotRight = pos.w;
+		for (const auto & other : resourcePositions)
+			if (other.second.x > x)
+				slotRight = std::min(slotRight, other.second.x);
+		if (datePosition && datePosition->x > x)
+			slotRight = std::min(slotRight, datePosition->x);
+
+		const int slotWidth = std::max(0, slotRight - x - 3);
+		const int slotHeight = std::max(0, pos.h - y);
+		const std::string text = std::to_string(GAME->interface()->cb->getResourceAmount(entry.first));
+		const auto [font, displayText] = fitDualScreenText(text, slotWidth, slotHeight);
+		if (!displayText.empty())
+			to.drawText(pos.topLeft() + entry.second, font, Colors::WHITE, ETextAlignment::TOPLEFT, displayText);
 	}
 
 	if (datePosition)
-		to.drawText(pos.topLeft() + *datePosition, resourceFont, Colors::WHITE, ETextAlignment::TOPLEFT, buildDateString());
+	{
+		const int maxWidth = std::max(0, pos.w - datePosition->x - 3);
+		const int maxHeight = std::max(0, pos.h - datePosition->y);
+		const auto [font, text] = fitDualScreenText(buildDateString(true), maxWidth, maxHeight);
+		if (!text.empty())
+			to.drawText(pos.topLeft() + *datePosition, font, Colors::WHITE, ETextAlignment::TOPLEFT, text);
+	}
 }
 
 void CResDataBar::setPlayerColor(PlayerColor player)

@@ -184,8 +184,12 @@ std::shared_ptr<CIntObject> AdventureMapWidget::buildMapButton(const JsonNode & 
 	}
 
 	auto button = std::make_shared<CButton>(position.topLeft(), image, help, 0, EShortcut::NONE, playerColored);
+	if (DualScreen::isEnabled() && input["scaleToArea"].Bool())
+		button->setImageWidth(position.w);
 
 	loadButtonBorderColor(button, input["borderColor"]);
+	if (!input["highlightedBorderColor"].isNull())
+		button->setHighlightedBorderColor(readColor(input["highlightedBorderColor"]));
 	loadButtonHotkey(button, input["hotkey"]);
 
 	return button;
@@ -338,7 +342,7 @@ std::shared_ptr<CIntObject> AdventureMapWidget::buildStatusBar(const JsonNode & 
 
 	auto background = std::make_shared<CFilledTexture>(image, area);
 
-	const EFonts font = DualScreen::isEnabled() ? FONT_MEDIUM : FONT_SMALL;
+	const EFonts font = DualScreen::isEnabled() ? FONT_BIG : FONT_SMALL;
 	return CGStatusBar::create(background, font);
 }
 

@@ -156,6 +156,7 @@ public class VcmiSDLActivity extends SDLActivity
     {
         Notifications.setForeground(this, false);
         DualScreenDiagnostics.setForeground(false);
+        DualScreenBridge.onActivityPaused();
         super.onPause();
     }
 

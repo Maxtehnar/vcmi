@@ -226,11 +226,12 @@
 							"hotkey": "adventureKingdomOverview",
 							"playerColored": true,
 							"borderColor": [128, 100, 75],
+							"scaleToArea": true,
 							"area": {
 								"top": 0,
-								"left": 82,
-								"width": 32,
-								"height": 32
+								"left": 47,
+								"width": 40,
+								"height": 40
 							}
 						},
 						{
@@ -238,9 +239,9 @@
 							"hideWhen": "mapLayerSurface",
 							"area": {
 								"top": 0,
-								"left": 194,
-								"width": 32,
-								"height": 32
+								"left": 147,
+								"width": 40,
+								"height": 40
 							},
 							"items": [
 								{
@@ -250,12 +251,13 @@
 									"help": "core.help.294",
 									"hotkey": "adventureToggleMapLevel",
 									"playerColored": true,
+									"scaleToArea": true,
 									"borderColor": [128, 100, 75],
 									"area": {
 										"top": 0,
 										"left": 0,
-										"width": 32,
-										"height": 32
+										"width": 40,
+										"height": 40
 									}
 								}
 							]
@@ -265,9 +267,9 @@
 							"hideWhen": "mapLayerUnderground",
 							"area": {
 								"top": 0,
-								"left": 194,
-								"width": 32,
-								"height": 32
+								"left": 147,
+								"width": 40,
+								"height": 40
 							},
 							"items": [
 								{
@@ -277,12 +279,13 @@
 									"help": "core.help.294",
 									"hotkey": "adventureToggleMapLevel",
 									"playerColored": true,
+									"scaleToArea": true,
 									"borderColor": [128, 100, 75],
 									"area": {
 										"top": 0,
 										"left": 0,
-										"width": 32,
-										"height": 32
+										"width": 40,
+										"height": 40
 									}
 								}
 							]
@@ -295,21 +298,22 @@
 							"hotkey": "adventureQuestLog",
 							"playerColored": true,
 							"borderColor": [128, 100, 75],
+							"scaleToArea": true,
 							"area": {
 								"top": 0,
-								"left": 307,
-								"width": 32,
-								"height": 32
+								"left": 247,
+								"width": 40,
+								"height": 40
 							}
 						},
 						{
 							"type": "adventureMapContainer",
 							"hideWhen": "heroAwake",
 							"area": {
-								"top": 56,
-								"left": 82,
-								"width": 32,
-								"height": 32
+								"top": 0,
+								"left": 447,
+								"width": 40,
+								"height": 40
 							},
 							"items": [
 								{
@@ -319,12 +323,13 @@
 									"help": "core.help.296",
 									"hotkey": "adventureSetHeroAsleep",
 									"playerColored": true,
+									"scaleToArea": true,
 									"borderColor": [128, 100, 75],
 									"area": {
 										"top": 0,
 										"left": 0,
-										"width": 32,
-										"height": 32
+										"width": 40,
+										"height": 40
 									}
 								}
 							]
@@ -333,10 +338,10 @@
 							"type": "adventureMapContainer",
 							"hideWhen": "heroSleeping",
 							"area": {
-								"top": 56,
-								"left": 82,
-								"width": 32,
-								"height": 32
+								"top": 0,
+								"left": 447,
+								"width": 40,
+								"height": 40
 							},
 							"items": [
 								{
@@ -346,12 +351,13 @@
 									"help": "core.help.296",
 									"hotkey": "adventureSetHeroAwake",
 									"playerColored": true,
+									"scaleToArea": true,
 									"borderColor": [128, 100, 75],
 									"area": {
 										"top": 0,
 										"left": 0,
-										"width": 32,
-										"height": 32
+										"width": 40,
+										"height": 40
 									}
 								}
 							]
@@ -364,11 +370,12 @@
 							"hotkey": "adventureMoveHero",
 							"playerColored": true,
 							"borderColor": [128, 100, 75],
+							"scaleToArea": true,
 							"area": {
-								"top": 56,
-								"left": 194,
-								"width": 32,
-								"height": 32
+								"top": 50,
+								"left": 97,
+								"width": 40,
+								"height": 40
 							}
 						},
 						{
@@ -379,11 +386,12 @@
 							"hotkey": "adventureCastSpell",
 							"playerColored": true,
 							"borderColor": [128, 100, 75],
+							"scaleToArea": true,
 							"area": {
-								"top": 56,
-								"left": 307,
-								"width": 32,
-								"height": 32
+								"top": 50,
+								"left": 197,
+								"width": 40,
+								"height": 40
 							}
 						},
 						{
@@ -394,11 +402,12 @@
 							"hotkey": "adventureGameOptions",
 							"playerColored": true,
 							"borderColor": [128, 100, 75],
+							"scaleToArea": true,
 							"area": {
-								"top": 56,
-								"left": 420,
-								"width": 32,
-								"height": 32
+								"top": 50,
+								"left": 297,
+								"width": 40,
+								"height": 40
 							}
 						},
 						{
@@ -409,11 +418,12 @@
 							"hotkey": "globalOptions",
 							"playerColored": true,
 							"borderColor": [128, 100, 75],
+							"scaleToArea": true,
 							"area": {
-								"top": 112,
-								"left": 194,
-								"width": 32,
-								"height": 32
+								"top": 50,
+								"left": 397,
+								"width": 40,
+								"height": 40
 							}
 						},
 						{
@@ -424,11 +434,12 @@
 							"hotkey": "adventureNextHero",
 							"playerColored": true,
 							"borderColor": [128, 100, 75],
+							"scaleToArea": true,
 							"area": {
 								"top": 0,
-								"left": 420,
-								"width": 32,
-								"height": 32
+								"left": 347,
+								"width": 40,
+								"height": 40
 							}
 						},
 						{
@@ -438,12 +449,14 @@
 							"hotkey": "gameEndTurn",
 							"help": "core.help.302",
 							"playerColored": true,
+							"scaleToArea": true,
 							"borderColor": "gold",
+							"highlightedBorderColor": "bright-yellow",
 							"area": {
-								"top": 112,
-								"left": 274,
-								"width": 64,
-								"height": 32
+								"top": 104,
+								"left": 227,
+								"width": 80,
+								"height": 40
 							}
 						}
 					]
@@ -723,7 +736,7 @@
 				{
 					"name": "worldViewLabelsObjects",
 					"type": "labelGroup",
-					"font": "medium",
+					"font": "big",
 					"alignment": "left",
 					"color": "white",
 					"items": [
@@ -979,7 +992,7 @@
 				{
 					"name": "worldViewLabelsResources",
 					"type": "labelGroup",
-					"font": "medium",
+					"font": "big",
 					"alignment": "center",
 					"color": "white",
 					"items": [
@@ -1037,7 +1050,7 @@
 				{
 					"name": "worldViewLabelMine",
 					"type": "label",
-					"font": "medium",
+					"font": "big",
 					"alignment": "left",
 					"color": "white",
 					"position": {
@@ -1049,7 +1062,7 @@
 				{
 					"name": "worldViewLabelResource",
 					"type": "label",
-					"font": "medium",
+					"font": "big",
 					"alignment": "right",
 					"color": "white",
 					"position": {

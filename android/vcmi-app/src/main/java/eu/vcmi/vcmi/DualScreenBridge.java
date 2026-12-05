@@ -8,6 +8,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.view.Display;
 import android.view.MotionEvent;
 import android.view.Surface;
@@ -16,7 +17,6 @@ import android.view.SurfaceView;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.WindowManager;
-import android.widget.Toast;
 
 import java.io.File;
 
@@ -59,6 +59,14 @@ public final class DualScreenBridge
 
     private static Display secondaryDisplay;
     private static Presentation presentation;
+    private static boolean dualScreenPrepared;
+    private static boolean secondarySurfaceAttached;
+    private static boolean activityResumed;
+    private static Activity resumedActivity;
+    private static long showGeneration;
+    private static long presentationShownAtMs;
+    private static final Handler presentationHandler = new Handler(Looper.getMainLooper());
+    private static final long[] SHOW_RETRY_DELAYS_MS = {250L, 750L, 1500L, 3000L};
 
     private DualScreenBridge()
     {
@@ -71,6 +79,12 @@ public final class DualScreenBridge
     public static void prepare(final Activity activity)
     {
         secondaryDisplay = null;
+        dualScreenPrepared = false;
+        secondarySurfaceAttached = false;
+        activityResumed = false;
+        resumedActivity = null;
+        ++showGeneration;
+        presentationShownAtMs = 0;
         try
         {
             final File dir = activity.getExternalFilesDir(null);
@@ -87,86 +101,144 @@ public final class DualScreenBridge
             nativeSetGpuCanvasEnabled(gpuCanvas);
             Log.i(DualScreenBridge.class, "dual screen GPU canvas experiment: " + (gpuCanvas ? "enabled" : "disabled (software renderer)"));
 
-            final DisplayManager manager = (DisplayManager) activity.getSystemService(Context.DISPLAY_SERVICE);
-            final int currentId = currentDisplayId(activity);
-            for (final Display display : manager.getDisplays())
-            {
-                if (display.getDisplayId() != currentId)
-                {
-                    secondaryDisplay = display;
-                    break;
-                }
-            }
+            secondaryDisplay = findSecondaryDisplay(activity);
+            dualScreenPrepared = secondaryDisplay != null;
         }
         catch (final RuntimeException ex)
         {
             Log.e(DualScreenBridge.class, "dual screen detection failed", ex);
             secondaryDisplay = null;
+            dualScreenPrepared = false;
         }
 
         Log.i(DualScreenBridge.class, "second display: " + (secondaryDisplay == null ? "none" : secondaryDisplay.toString()));
-        nativeSetEnabled(secondaryDisplay != null);
-        DualScreenDiagnostics.start(activity, secondaryDisplay != null);
+        nativeSetEnabled(dualScreenPrepared);
+        DualScreenDiagnostics.start(activity, dualScreenPrepared);
     }
 
     /** Shows the first page of the canvas on the second display, if one was found by prepare(). */
     public static void show(final Activity activity)
     {
-        if (secondaryDisplay == null)
+        if (!dualScreenPrepared)
         {
             return;
         }
 
-        // Presentation windows are tied to the Activity and may be hidden or detached
-        // by the system while the game is in the background. Replace any previous
-        // instance so the secondary surface is attached again after Activity.resume.
-        if (presentation != null)
+        activityResumed = true;
+        resumedActivity = activity;
+        final long generation = ++showGeneration;
+        showPresentation(activity);
+        scheduleShowRetry(activity, generation, 0);
+    }
+
+    public static void onActivityPaused()
+    {
+        activityResumed = false;
+        resumedActivity = null;
+        ++showGeneration;
+    }
+
+    private static boolean showPresentation(final Activity activity)
+    {
+        final Display refreshedDisplay = findSecondaryDisplay(activity);
+        if (refreshedDisplay == null)
         {
-            try
-            {
-                presentation.dismiss();
-            }
-            catch (final RuntimeException ex)
-            {
-                Log.e(DualScreenBridge.class, "can not replace the second display", ex);
-            }
-            presentation = null;
-            nativeSetSecondarySurface(null);
+            DualScreenDiagnostics.note("secondary_display_unavailable_on_resume");
+            return false;
         }
 
+        final boolean sameDisplay = secondaryDisplay != null
+                && secondaryDisplay.getDisplayId() == refreshedDisplay.getDisplayId();
+        secondaryDisplay = refreshedDisplay;
+
+        if (presentation != null && presentation.isShowing() && sameDisplay)
+        {
+            if (secondarySurfaceAttached || SystemClock.uptimeMillis() - presentationShownAtMs < 1200L)
+                return true;
+        }
+
+        dismissPresentation();
         try
         {
-            presentation = new SecondaryPresentation(activity, secondaryDisplay);
+            presentation = new SecondaryPresentation(activity, refreshedDisplay);
+            presentationShownAtMs = SystemClock.uptimeMillis();
             presentation.show();
+            DualScreenDiagnostics.note("secondary_presentation_shown display_id=" + refreshedDisplay.getDisplayId());
+            return true;
         }
         catch (final RuntimeException ex)
         {
-            // e.g. WindowManager.InvalidDisplayException when the system refuses a window there.
-            // The native client has not created its screen buffers yet, so it is still safe to go back to one screen.
+            // A transient WindowManager failure after startup must not switch the native canvas
+            // back to one-screen dimensions; keep dual mode and retry when Android is ready.
             Log.e(DualScreenBridge.class, "can not show the second display", ex);
             presentation = null;
-            secondaryDisplay = null;
-            nativeSetEnabled(false);
-            DualScreenDiagnostics.setDualScreenExpected(false);
-            Toast.makeText(activity, "VCMI dual screen is off: " + ex, Toast.LENGTH_LONG).show();
+            secondarySurfaceAttached = false;
+            nativeSetSecondarySurface(null);
+            DualScreenDiagnostics.note("secondary_presentation_show_failed");
+            return false;
+        }
+    }
+
+    private static void scheduleShowRetry(final Activity activity, final long generation, final int attempt)
+    {
+        if (attempt >= SHOW_RETRY_DELAYS_MS.length)
+        {
+            if (!secondarySurfaceAttached)
+                DualScreenDiagnostics.note("secondary_surface_retry_exhausted");
+            return;
+        }
+
+        presentationHandler.postDelayed(() ->
+        {
+            if (generation != showGeneration || !activityResumed || resumedActivity != activity || activity.isFinishing())
+                return;
+            if (secondarySurfaceAttached)
+                return;
+
+            DualScreenDiagnostics.note("secondary_surface_retry attempt=" + (attempt + 1));
+            showPresentation(activity);
+            scheduleShowRetry(activity, generation, attempt + 1);
+        }, SHOW_RETRY_DELAYS_MS[attempt]);
+    }
+
+    private static Display findSecondaryDisplay(final Activity activity)
+    {
+        final DisplayManager manager = (DisplayManager) activity.getSystemService(Context.DISPLAY_SERVICE);
+        if (manager == null)
+            return null;
+
+        final int currentId = currentDisplayId(activity);
+        for (final Display display : manager.getDisplays())
+        {
+            if (display.getDisplayId() != currentId)
+                return display;
+        }
+        return null;
+    }
+
+    private static void dismissPresentation()
+    {
+        final Presentation previous = presentation;
+        presentation = null;
+        secondarySurfaceAttached = false;
+        nativeSetSecondarySurface(null);
+        if (previous != null)
+        {
+            try
+            {
+                previous.dismiss();
+            }
+            catch (final RuntimeException ex)
+            {
+                Log.e(DualScreenBridge.class, "can not dismiss the previous second display", ex);
+            }
         }
     }
 
     public static void hide()
     {
-        if (presentation != null)
-        {
-            try
-            {
-                presentation.dismiss();
-            }
-            catch (final RuntimeException ex)
-            {
-                Log.e(DualScreenBridge.class, "can not dismiss the second display", ex);
-            }
-            presentation = null;
-        }
-        nativeSetSecondarySurface(null);
+        onActivityPaused();
+        dismissPresentation();
     }
 
     @SuppressWarnings("deprecation")
@@ -206,7 +278,10 @@ public final class DualScreenBridge
                 @Override
                 public void surfaceCreated(final SurfaceHolder holder)
                 {
+                    if (presentation != SecondaryPresentation.this)
+                        return;
                     DualScreenDiagnostics.note("secondary_surface_created");
+                    secondarySurfaceAttached = true;
                     nativeSetSecondarySurface(holder.getSurface());
                 }
 
@@ -219,8 +294,16 @@ public final class DualScreenBridge
                 @Override
                 public void surfaceDestroyed(final SurfaceHolder holder)
                 {
+                    if (presentation != SecondaryPresentation.this)
+                        return;
                     DualScreenDiagnostics.note("secondary_surface_destroyed");
+                    secondarySurfaceAttached = false;
                     nativeSetSecondarySurface(null);
+                    if (activityResumed && resumedActivity != null)
+                    {
+                        final long generation = ++showGeneration;
+                        scheduleShowRetry(resumedActivity, generation, 0);
+                    }
                 }
             });
             view.setOnTouchListener(new TouchForwarder(getContext()));

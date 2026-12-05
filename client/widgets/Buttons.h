@@ -30,6 +30,7 @@ enum class EButtonState
 class ButtonBase : public CKeyShortcut
 {
 	std::shared_ptr<CAnimImage> image; //image for this button
+	int imageWidth = 0;
 	std::shared_ptr<InterfaceObjectConfigurable> configurable; //image for this button
 	std::shared_ptr<CIntObject> overlay;//object-overlay, can be null
 	std::unique_ptr<JsonNode> config;
@@ -54,6 +55,7 @@ public:
 	/// Appearance modifiers
 	void setPlayerColor(PlayerColor player);
 	void setImage(const AnimationPath & defName, bool playerColoredButton = false);
+	void setImageWidth(int width);
 	void setConfigurable(const JsonPath & jsonName, bool playerColoredButton = false);
 	void setImageOrder(int state1, int state2, int state3, int state4);
 

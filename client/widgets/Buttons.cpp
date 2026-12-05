@@ -102,10 +102,27 @@ void ButtonBase::setImage(const AnimationPath & defName, bool playerColoredButto
 
 	configurable.reset();
 	image = std::make_shared<CAnimImage>(defName, vstd::to_underlying(getState()));
+	if (imageWidth > 0)
+		image->setScale(Point(imageWidth, 0));
 	pos = image->pos;
 
 	if (playerColoredButton)
 		image->setPlayerColor(GAME->interface()->playerID);
+}
+
+void ButtonBase::setImageWidth(int width)
+{
+	if (width <= 0)
+		return;
+
+	imageWidth = width;
+	if (!image)
+		return;
+
+	image->setScale(Point(imageWidth, 0));
+	pos.w = image->pos.w;
+	pos.h = image->pos.h;
+	update();
 }
 
 const JsonNode & ButtonBase::getCurrentConfig() const

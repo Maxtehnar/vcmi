@@ -101,7 +101,8 @@ CInfoBar::VisibleDateInfo::VisibleDateInfo()
 	else
 		labelText = LIBRARY->generaltexth->allTexts[64] + " " + std::to_string(calendar.getDayOfWeek());
 
-	label = std::make_shared<CLabel>(95, 31, FONT_MEDIUM, ETextAlignment::CENTER, Colors::WHITE, labelText);
+	const EFonts infoFont = DualScreen::isEnabled() ? FONT_BIG : FONT_MEDIUM;
+	label = std::make_shared<CLabel>(95, 31, infoFont, ETextAlignment::CENTER, Colors::WHITE, labelText);
 
 	forceRefresh.push_back(label);
 }
@@ -165,7 +166,7 @@ CInfoBar::VisibleGameStatusInfo::VisibleGameStatusInfo()
 
 	//generate widgets
 	background = std::make_shared<CPicture>(ImagePath::builtin("ADSTATIN"));
-	const EFonts infoFont = DualScreen::isEnabled() ? FONT_MEDIUM : FONT_SMALL;
+	const EFonts infoFont = DualScreen::isEnabled() ? FONT_BIG : FONT_SMALL;
 	allyLabel = std::make_shared<CLabel>(10, 106, infoFont, ETextAlignment::TOPLEFT, Colors::WHITE, LIBRARY->generaltexth->allTexts[390] + ":");
 	enemyLabel = std::make_shared<CLabel>(10, 136, infoFont, ETextAlignment::TOPLEFT, Colors::WHITE, LIBRARY->generaltexth->allTexts[391] + ":");
 
@@ -201,8 +202,8 @@ CInfoBar::VisibleComponentInfo::VisibleComponentInfo(const std::vector<Component
 	auto fullRect = Rect(CInfoBar::offset, CInfoBar::offset, data_width - 2 * CInfoBar::offset, data_height - 2 * CInfoBar::offset);
 	auto textRect = fullRect;
 	auto imageRect = fullRect;
-	const EFonts normalFont = DualScreen::isEnabled() ? FONT_MEDIUM : FONT_SMALL;
-	const EFonts compactFont = DualScreen::isEnabled() ? FONT_SMALL : FONT_TINY;
+	const EFonts normalFont = DualScreen::isEnabled() ? FONT_BIG : FONT_SMALL;
+	const EFonts compactFont = DualScreen::isEnabled() ? FONT_MEDIUM : FONT_TINY;
 	auto font = tiny ? compactFont : normalFont;
 	auto maxComponents = 2; 
 
@@ -460,8 +461,8 @@ void CInfoBar::pushComponents(const std::vector<Component> & components, std::st
 void CInfoBar::prepareComponents(const std::vector<Component> & components, std::string message, int timer)
 {
 	auto imageH = CMessage::getEstimatedComponentHeight(components.size()) + (components.empty() ? 0 : 2 * CInfoBar::offset);
-	const EFonts normalFont = DualScreen::isEnabled() ? FONT_MEDIUM : FONT_SMALL;
-	const EFonts compactFont = DualScreen::isEnabled() ? FONT_SMALL : FONT_TINY;
+	const EFonts normalFont = DualScreen::isEnabled() ? FONT_BIG : FONT_SMALL;
+	const EFonts compactFont = DualScreen::isEnabled() ? FONT_MEDIUM : FONT_TINY;
 	auto textH = CMessage::guessHeight(message,CInfoBar::data_width - 2 * CInfoBar::offset, normalFont);
 	auto tinyH = CMessage::guessHeight(message,CInfoBar::data_width - 2 * CInfoBar::offset, compactFont);
 	auto header = CMessage::guessHeader(message);

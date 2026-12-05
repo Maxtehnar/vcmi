@@ -16,7 +16,7 @@
 /// Current date is displayed too
 class CResDataBar : public CIntObject
 {
-	std::string buildDateString();
+	std::string buildDateString(bool compact = false);
 
 	std::shared_ptr<CPicture> background;
 

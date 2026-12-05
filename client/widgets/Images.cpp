@@ -309,7 +309,13 @@ void CAnimImage::setAnimationPath(const AnimationPath & name, size_t frame)
 
 void CAnimImage::setScale(Point scale)
 {
+	auto img = anim->getImage(frame, group);
+	if (img && img->width() > 0 && scale.x > 0 && scale.y <= 0)
+		scale.y = roundf(float(scale.x) * img->height() / img->width());
+
 	scaledSize = scale;
+	if (img)
+		setSizeFromImage(*img);
 }
 
 void CAnimImage::setFrame(size_t Frame, size_t Group)
