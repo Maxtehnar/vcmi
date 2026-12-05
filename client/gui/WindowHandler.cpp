@@ -11,8 +11,6 @@
 #include "WindowHandler.h"
 
 #include "GameEngine.h"
-#include "GameInstance.h"
-#include "CPlayerInterface.h"
 #include "adventureMap/AdventureMapInterface.h"
 #include "CIntObject.h"
 #include "CursorHandler.h"
@@ -29,11 +27,9 @@ void WindowHandler::updateDualScreenPanelInput()
 		return;
 
 	const auto * activeWindow = windowsStack.empty() ? nullptr : windowsStack.back().get();
-	const bool townScreenActive = GAME && GAME->interface() && GAME->interface()->castleInt != nullptr
-		&& activeWindow != nullptr && !activeWindow->isPopupWindow();
 	const bool mapScreenActive = activeWindow == adventureInt.get();
 
-	adventureInt->setDualScreenPanelInputActive(DualScreen::isEnabled() && (townScreenActive || mapScreenActive));
+	adventureInt->setDualScreenPanelInputActive(DualScreen::isEnabled() && mapScreenActive);
 }
 
 void WindowHandler::popWindow(std::shared_ptr<IShowActivatable> top)

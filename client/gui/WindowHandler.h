@@ -41,7 +41,7 @@ class WindowHandler
 	/// update only top windows and draw background from buffer, sets a flag, method gets called at the end of the rendering
 	void simpleRedrawImpl();
 
-	/// Keeps the dual-screen adventure panel interactive only when the map or a town screen is active.
+	/// Keeps the dual-screen adventure panel interactive only when the adventure map is active.
 	void updateDualScreenPanelInput();
 
 public:

@@ -38,6 +38,7 @@
 #include "render/Canvas.h"
 #include "render/IImage.h"
 #include "render/IRenderHandler.h"
+#include "render/DualScreen.h"
 #include "render/CAnimation.h"
 #include "render/ColorFilter.h"
 #include "render/IFont.h"
@@ -1573,6 +1574,7 @@ CCastleInterface::CCastleInterface(const CGTownInstance * Town, const CGTownInst
 	townlist->onSelect = std::bind(&CCastleInterface::townChange, this);
 
 	recreateIcons();
+	createDualScreenPanel();
 	if (!from)
 		adventureInt->onAudioPaused();
 	ENGINE->music().playMusicFromSet("faction", town->getFaction()->getJsonKey(), true, false);
@@ -1765,6 +1767,68 @@ void CCastleInterface::recreateIcons()
 
 	for(size_t i=0; i<4; i++)
 		creainfo.push_back(std::make_shared<CCreaInfo>(Point(14 + 55 * (int)i, 507), town, (int)i + 4, compactCreatureInfo, useAvailableCreaturesForLabel));
+
+	updateDualScreenPanelStatus();
+}
+
+void CCastleInterface::createDualScreenPanel()
+{
+	if(!DualScreen::isEnabled())
+		return;
+
+	dualScreenPanelWidgets.push_back(std::make_shared<CFilledTexture>(ImagePath::builtin("DiBoxBck"), Rect(0, DualScreen::PAGE_HEIGHT, DualScreen::panelWidth(), DualScreen::panelHeight())));
+	dualScreenTownLabel = std::make_shared<CLabel>(DualScreen::panelWidth() / 2, 614, FONT_BIG, ETextAlignment::CENTER, Colors::WHITE);
+	dualScreenPanelWidgets.push_back(dualScreenTownLabel);
+
+	auto goldIcon = std::make_shared<CAnimImage>(AnimationPath::builtin("RESOURCE"), GameResID(EGameResID::GOLD).getNum(), 0, 170, 648);
+	dualScreenPanelWidgets.push_back(goldIcon);
+	dualScreenGoldLabel = std::make_shared<CLabel>(218, 655, FONT_MEDIUM, ETextAlignment::CENTER, Colors::WHITE);
+	dualScreenPanelWidgets.push_back(dualScreenGoldLabel);
+	dualScreenAvailableLabel = std::make_shared<CLabel>(390, 655, FONT_MEDIUM, ETextAlignment::CENTER, Colors::WHITE);
+	dualScreenPanelWidgets.push_back(dualScreenAvailableLabel);
+
+	const auto buttonLabel = [this](BuildingID building, const std::string & fallback)
+	{
+		const auto found = town->getTown()->buildings.find(building);
+		return found == town->getTown()->buildings.end() ? fallback : found->second->getNameTranslated();
+	};
+	auto addTile = [this](Point position, const std::string & label, const std::function<void()> & callback, bool enabled = true)
+	{
+		auto button = std::make_shared<CButton>(position, AnimationPath::builtin("settingsWindow/button80"), CButton::tooltip(label), callback);
+		button->setImageWidth(230);
+		button->setTextOverlay(label, FONT_BIG, Colors::WHITE);
+		button->block(!enabled);
+		dualScreenPanelWidgets.push_back(button);
+	};
+
+	const std::string recruitName = LIBRARY->generaltexth->allTexts[16];
+	const std::string hallName = buttonLabel(BuildingID::TOWN_HALL, recruitName);
+	const std::string guildName = buttonLabel(BuildingID::MAGES_GUILD_1, recruitName);
+	const std::string marketName = buttonLabel(BuildingID::MARKETPLACE, recruitName);
+	const std::string exitName = LIBRARY->generaltexth->translate("core.tcommand.8");
+
+	addTile(Point(17, 693), hallName, [this](){ builds->enterTownHall(); });
+	addTile(Point(284, 693), recruitName, [this](){ builds->enterToTheQuickRecruitmentWindow(); });
+	addTile(Point(17, 794), guildName, [this](){ builds->enterMagesGuild(); }, town->hasBuilt(BuildingID::MAGES_GUILD_1));
+	addTile(Point(284, 794), marketName, [this](){ builds->enterAnyMarket(); });
+	addTile(Point(151, 895), exitName, [this](){ close(); });
+
+	updateDualScreenPanelStatus();
+}
+
+void CCastleInterface::updateDualScreenPanelStatus()
+{
+	if(!dualScreenTownLabel || !dualScreenGoldLabel || !dualScreenAvailableLabel)
+		return;
+
+	dualScreenTownLabel->setText(GAME->translator().translate(town->getNameTextID()));
+	const auto townIncome = town->dailyIncome();
+	dualScreenGoldLabel->setText(std::to_string(townIncome[EGameResID::GOLD]));
+
+	uint64_t availableCreatures = 0;
+	for(const auto & creatureInfo : town->creatures)
+		availableCreatures += creatureInfo.first;
+	dualScreenAvailableLabel->setText(LIBRARY->generaltexth->allTexts[217] + ": " + std::to_string(availableCreatures));
 }
 
 void CCastleInterface::keyPressed(EShortcut key)
@@ -1863,6 +1927,7 @@ void CCastleInterface::creaturesChangedEventHandler()
 			creatureInfoBox->update();
 		}
 	}
+	updateDualScreenPanelStatus();
 }
 
 CHallInterface::CBuildingBox::CBuildingBox(int x, int y, const CGTownInstance * Town, const CBuilding * Building):

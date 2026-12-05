@@ -237,8 +237,15 @@ class CCastleInterface final : public CStatusbarWindow, public IGarrisonHolder, 
 	std::shared_ptr<LRClickableArea> fastMarket;
 	std::shared_ptr<LRClickableArea> fastWiki;
 	std::shared_ptr<CIntObject> townRadialArea;
+	std::vector<std::shared_ptr<CIntObject>> dualScreenPanelWidgets;
+	std::shared_ptr<CLabel> dualScreenTownLabel;
+	std::shared_ptr<CLabel> dualScreenGoldLabel;
+	std::shared_ptr<CLabel> dualScreenAvailableLabel;
 
 	std::vector<std::shared_ptr<CCreaInfo>> creainfo;//small icons of creatures (bottom-left corner);
+
+	void createDualScreenPanel();
+	void updateDualScreenPanelStatus();
 
 public:
 	std::shared_ptr<CTownList> townlist;
