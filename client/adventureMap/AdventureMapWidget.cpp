@@ -535,6 +535,26 @@ void AdventureMapWidget::updateActiveState()
 	updateMapLayerButtonsHelp();
 }
 
+void AdventureMapWidget::setPanelInputActive(bool active)
+{
+	if(active && !DualScreen::isEnabled())
+		return;
+
+	for(auto * child : children)
+	{
+		if(child->pos.y < DualScreen::PAGE_HEIGHT)
+			continue;
+
+		if(active)
+		{
+			if(!child->isDisabled())
+				child->activate();
+		}
+		else
+			child->deactivate();
+	}
+}
+
 void AdventureMapWidget::updateMapLayerButtonsHelp()
 {
 	if(!settings["general"]["enableUiEnhancements"].Bool())

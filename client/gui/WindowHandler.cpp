@@ -11,6 +11,9 @@
 #include "WindowHandler.h"
 
 #include "GameEngine.h"
+#include "GameInstance.h"
+#include "CPlayerInterface.h"
+#include "adventureMap/AdventureMapInterface.h"
 #include "CIntObject.h"
 #include "CursorHandler.h"
 #include "EventDispatcher.h"
@@ -19,6 +22,19 @@
 #include "render/IScreenHandler.h"
 #include "render/Colors.h"
 #include "render/DualScreen.h"
+
+void WindowHandler::updateDualScreenPanelInput()
+{
+	if(!adventureInt)
+		return;
+
+	const auto * activeWindow = windowsStack.empty() ? nullptr : windowsStack.back().get();
+	const bool townScreenActive = GAME && GAME->interface() && GAME->interface()->castleInt != nullptr
+		&& activeWindow != nullptr && !activeWindow->isPopupWindow();
+	const bool mapScreenActive = activeWindow == adventureInt.get();
+
+	adventureInt->setDualScreenPanelInputActive(DualScreen::isEnabled() && (townScreenActive || mapScreenActive));
+}
 
 void WindowHandler::popWindow(std::shared_ptr<IShowActivatable> top)
 {
@@ -36,6 +52,7 @@ void WindowHandler::popWindow(std::shared_ptr<IShowActivatable> top)
 	windowsStack.pop_back();
 	if(!windowsStack.empty())
 		windowsStack.back()->activate();
+	updateDualScreenPanelInput();
 
 	DualScreen::setDiagnosticStage(previousStage);
 	DualScreen::recordDiagnosticEvent(wasPopup ? DualScreen::DiagnosticEvent::PopupPop : DualScreen::DiagnosticEvent::WindowPop);
@@ -62,6 +79,7 @@ void WindowHandler::pushWindow(std::shared_ptr<IShowActivatable> newInt)
 	windowsStack.push_back(newInt);
 	ENGINE->cursor().set(Cursor::Map::POINTER);
 	newInt->activate();
+	updateDualScreenPanelInput();
 	DualScreen::setDiagnosticStage(previousStage);
 	DualScreen::recordDiagnosticEvent(isPopup ? DualScreen::DiagnosticEvent::PopupPush : DualScreen::DiagnosticEvent::WindowPush);
 	DualScreen::recordWindowStack(static_cast<uint32_t>(windowsStack.size()), isPopup);
@@ -103,6 +121,7 @@ void WindowHandler::popWindows(int howMany)
 		windowsStack.back()->activate();
 		totalRedraw();
 	}
+	updateDualScreenPanelInput();
 	DualScreen::setDiagnosticStage(previousStage);
 	DualScreen::recordDiagnosticEvent(wasPopup ? DualScreen::DiagnosticEvent::PopupPopMany : DualScreen::DiagnosticEvent::WindowPopMany);
 	DualScreen::recordWindowStack(static_cast<uint32_t>(windowsStack.size()), !windowsStack.empty() && windowsStack.back()->isPopupWindow());
@@ -277,6 +296,7 @@ void WindowHandler::clear()
 		windowsStack.back()->deactivate();
 
 	windowsStack.clear();
+	updateDualScreenPanelInput();
 	disposed.clear();
 
 	// covered windows reclaim their layers on redraw, and only the top one was deactivated
@@ -304,6 +324,7 @@ std::vector<std::shared_ptr<IShowActivatable>> WindowHandler::detachAll()
 
 	auto result = std::move(windowsStack);
 	windowsStack.clear();
+	updateDualScreenPanelInput();
 	disposed.clear();
 	return result;
 }
@@ -316,6 +337,7 @@ void WindowHandler::attachAll(std::vector<std::shared_ptr<IShowActivatable>> win
 
 	if(!windowsStack.empty())
 		windowsStack.back()->activate();
+	updateDualScreenPanelInput();
 
 	totalRedraw();
 }

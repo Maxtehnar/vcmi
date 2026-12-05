@@ -146,6 +146,9 @@ public:
 	/// Provides access to the shortcut/action registry (callbacks + enabled states)
 	AdventureMapShortcuts & getAdventureShortcuts() const { return *shortcuts; }
 
+	/// Keeps the lower dual-screen adventure panel interactive above selected windows.
+	void setDualScreenPanelInputActive(bool active);
+
 	void hotkeyAbortCastingMode();
 	void hotkeyExitWorldView();
 	void hotkeyEndingTurn();

@@ -165,6 +165,12 @@ void AdventureMapInterface::deactivate()
 		GAME->interface()->cingconsole->deactivate();
 }
 
+void AdventureMapInterface::setDualScreenPanelInputActive(bool active)
+{
+	if(widget)
+		widget->setPanelInputActive(active);
+}
+
 void AdventureMapInterface::showAll(Canvas & to)
 {
 	CIntObject::showAll(to);

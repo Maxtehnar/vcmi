@@ -80,6 +80,7 @@ public:
 
 	void onMapViewMoved(const Rect & visibleArea, int mapLevel);
 	void updateActiveState();
+	void setPanelInputActive(bool active);
 };
 
 /// Small helper class that provides ownership for shared_ptr's of child elements
