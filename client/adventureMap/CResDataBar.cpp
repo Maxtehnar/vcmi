@@ -20,6 +20,7 @@
 #include "../GameEngine.h"
 #include "../GameInstance.h"
 #include "../gui/TextAlignment.h"
+#include "../render/IRenderHandler.h"
 #include "../widgets/Images.h"
 #include "../widgets/CComponent.h"
 #include "../windows/InfoWindows.h"
