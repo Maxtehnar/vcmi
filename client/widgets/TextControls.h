@@ -88,6 +88,7 @@ class CMultiLineLabel : public CLabel
 
 	// area of text that actually will be printed, default is widget size
 	Rect visibleSize;
+	EFonts preferredFont;
 
 	void splitText(const std::string & Txt, bool redrawAfter);
 	Rect getTextLocation();

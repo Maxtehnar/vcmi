@@ -13,6 +13,8 @@
 
 #include "InputHandler.h"
 
+#include <SDL3/SDL_joystick.h>
+
 #include "GameEngine.h"
 #include "gui/CursorHandler.h"
 #include "gui/EventDispatcher.h"
@@ -79,11 +81,27 @@ void InputSourceGameController::tryOpenAllGameControllers()
 	// SDL3 enumerates gamepads directly, already filtering out unsupported joysticks
 	int count = 0;
 	SDL_JoystickID * gamepads = SDL_GetGamepads(&count);
+	logGlobal->info("SDL detected %d mapped gamepad(s).", count);
 
 	for(int i = 0; gamepads && i < count; ++i)
 		openGameController(gamepads[i]);
 
 	SDL_free(gamepads);
+
+	// Raw SDL joysticks do not have a guaranteed axis/button layout. Report devices
+	// that SDL cannot map so their GUID can be added accurately instead of guessing.
+	int joystickCount = 0;
+	SDL_JoystickID * joysticks = SDL_GetJoysticks(&joystickCount);
+	for(int i = 0; joysticks && i < joystickCount; ++i)
+	{
+		if(SDL_IsGamepad(joysticks[i]))
+			continue;
+
+		const char * joystickName = SDL_GetJoystickNameForID(joysticks[i]);
+		logGlobal->warn("SDL sees joystick '%s' (instance %d), but it has no gamepad mapping; its buttons and sticks will not be handled.",
+			joystickName ? joystickName : "unknown", static_cast<int>(joysticks[i]));
+	}
+	SDL_free(joysticks);
 }
 
 void InputSourceGameController::openGameController(SDL_JoystickID instanceID)
@@ -110,6 +128,10 @@ void InputSourceGameController::openGameController(SDL_JoystickID instanceID)
 		return;
 	}
 
+	const char * controllerName = SDL_GetGamepadName(controllerPtr.get());
+	logGlobal->info("Opened SDL gamepad '%s' (instance %d, type %d).",
+		controllerName ? controllerName : "unknown", joystickIndex,
+		static_cast<int>(SDL_GetGamepadType(controllerPtr.get())));
 	gameControllerMap.try_emplace(joystickIndex, std::move(controllerPtr));
 }
 

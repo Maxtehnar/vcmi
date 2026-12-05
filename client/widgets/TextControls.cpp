@@ -21,11 +21,46 @@
 #include "../adventureMap/CInGameConsole.h"
 #include "events/InputHandler.h"
 #include "render/Canvas.h"
+#include "render/DualScreen.h"
 #include "render/Graphics.h"
 #include "render/IFont.h"
 #include "render/IRenderHandler.h"
 
 #include "../../lib/texts/TextOperations.h"
+
+#include <algorithm>
+#include <array>
+
+namespace
+{
+	EFonts chooseReadableMultilineFont(const std::string & text, const Rect & area, EFonts preferred)
+	{
+		if(!DualScreen::isEnabled() || area.w <= 0 || area.h <= 0)
+			return preferred;
+
+		static constexpr std::array readableFonts = {FONT_BIG, FONT_MEDIUM, FONT_SMALL, FONT_TINY};
+		const auto preferredPosition = std::find(readableFonts.begin(), readableFonts.end(), preferred);
+		if(preferredPosition == readableFonts.end())
+			return preferred;
+
+		for(auto candidate = readableFonts.begin(); candidate <= preferredPosition; ++candidate)
+		{
+			const auto font = *candidate;
+			const auto fontData = ENGINE->renderHandler().loadFont(font);
+			const auto lines = CMessage::breakText(text, area.w, font);
+			const auto totalHeight = static_cast<int>(fontData->getLineHeight()) * static_cast<int>(lines.size());
+			const bool linesFit = std::all_of(lines.begin(), lines.end(), [&](const std::string & line)
+			{
+				return fontData->getStringWidth(line) <= static_cast<size_t>(area.w);
+			});
+
+			if(linesFit && totalHeight <= area.h)
+				return font;
+		}
+
+		return preferred;
+	}
+}
 
 #ifdef VCMI_ANDROID
 #include "lib/CAndroidVMHelper.h"
@@ -144,8 +179,9 @@ size_t CLabel::getWidth()
 }
 
 CMultiLineLabel::CMultiLineLabel(Rect position, EFonts Font, ETextAlignment Align, const ColorRGBA & Color, const std::string & Text) :
-	CLabel(position.x, position.y, Font, Align, Color, Text),
-	visibleSize(0, 0, position.w, position.h)
+	CLabel(position.x, position.y, chooseReadableMultilineFont(Text, position, Font), Align, Color, Text),
+	visibleSize(0, 0, position.w, position.h),
+	preferredFont(Font)
 {
 	pos.w = position.w;
 	pos.h = position.h;
@@ -173,6 +209,7 @@ void CMultiLineLabel::scrollTextTo(int distance, bool redrawAfterScroll)
 
 void CMultiLineLabel::setText(const std::string & Txt)
 {
+	font = chooseReadableMultilineFont(Txt, pos, preferredFont);
 	splitText(Txt, false); //setText used below can handle redraw
 	CLabel::setText(Txt);
 }

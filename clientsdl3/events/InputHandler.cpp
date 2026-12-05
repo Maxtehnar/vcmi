@@ -318,6 +318,9 @@ void InputHandler::preprocessEvent(const SDL_Event & ev)
 	else if(ev.type == SDL_EVENT_WILL_ENTER_BACKGROUND)
 	{
 		std::scoped_lock interfaceLock(ENGINE->interfaceMutex);
+		// Android may suspend the app while a controller button or stick is held.
+		// Clear its pressed/axis state so it cannot remain stuck after returning.
+		gameControllerHandler->resetInput(false);
 		ENGINE->user().onAppPaused();
 		return;
 	}
@@ -378,6 +381,7 @@ void InputHandler::preprocessEvent(const SDL_Event & ev)
 	else if(ev.type == SDL_EVENT_WINDOW_FOCUS_LOST)
 	{
 		std::scoped_lock interfaceLock(ENGINE->interfaceMutex);
+		gameControllerHandler->resetInput(false);
 		if(settings["general"]["audioMuteFocus"].Bool()) {
 			ENGINE->music().setVolume(0);
 			ENGINE->sound().setVolume(0);
