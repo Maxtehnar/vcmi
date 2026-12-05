@@ -27,6 +27,7 @@
 #include "../media/ISoundPlayer.h"
 #include "CMT.h"
 #include "CPlayerInterface.h"
+#include "render/DualScreen.h"
 
 #include "lib/AsyncRunner.h"
 #include "lib/CConfigHandler.h"
@@ -79,9 +80,9 @@ void InputHandler::handleCurrentEvent(const SDL_Event & current)
 				}
 				return;
 			}
-			if (enableMouse)
+			if (enableMouse || current.motion.which == DualScreen::INJECTED_MOUSE_ID)
 			{
-				setCurrentInputMode(InputMode::KEYBOARD_AND_MOUSE);
+				setCurrentInputMode(current.motion.which == DualScreen::INJECTED_MOUSE_ID ? InputMode::TOUCH : InputMode::KEYBOARD_AND_MOUSE);
 				mouseHandler->handleEventMouseMotion(current.motion);
 			}
 			return;
@@ -97,9 +98,9 @@ void InputHandler::handleCurrentEvent(const SDL_Event & current)
 				}
 				return;
 			}
-			if (enableMouse)
+			if (enableMouse || current.button.which == DualScreen::INJECTED_MOUSE_ID)
 			{
-				setCurrentInputMode(InputMode::KEYBOARD_AND_MOUSE);
+				setCurrentInputMode(current.button.which == DualScreen::INJECTED_MOUSE_ID ? InputMode::TOUCH : InputMode::KEYBOARD_AND_MOUSE);
 				mouseHandler->handleEventMouseButtonDown(current.button);
 			}
 			return;
@@ -110,7 +111,7 @@ void InputHandler::handleCurrentEvent(const SDL_Event & current)
 					mouseHandler->handleEventMouseButtonUp(current.button);
 				return;
 			}
-			if (enableMouse)
+			if (enableMouse || current.button.which == DualScreen::INJECTED_MOUSE_ID)
 				mouseHandler->handleEventMouseButtonUp(current.button);
 			return;
 		case SDL_EVENT_MOUSE_WHEEL:
