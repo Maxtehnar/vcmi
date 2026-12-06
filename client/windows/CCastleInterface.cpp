@@ -1538,10 +1538,13 @@ CCastleInterface::CCastleInterface(const CGTownInstance * Town, const CGTownInst
 	center();
 	updateShadow();
 
-	garr = std::make_shared<CGarrisonInt>(Point(305, 387), 4, Point(0,96), town->getUpperArmy(), town->getVisitingHero());
+	const bool dualScreen = DualScreen::isEnabled();
+	garr = std::make_shared<CGarrisonInt>(dualScreen ? Point(82, 750) : Point(305, 387), 4, Point(0,96), town->getUpperArmy(), town->getVisitingHero());
 	garr->setRedrawParent(true);
 
-	heroes = std::make_shared<HeroSlots>(town, Point(241, 387), Point(241, 483), garr, true);
+	heroes = std::make_shared<HeroSlots>(town,
+		dualScreen ? Point(14, 750) : Point(241, 387),
+		dualScreen ? Point(14, 846) : Point(241, 483), garr, true);
 	title = std::make_shared<CTextInputWithConfirm>(Rect(83, 386, 140, 20), FONT_MEDIUM, ETextAlignment::TOPLEFT, GAME->translator().translate(town->getNameTextID()), true, [this](){ 
 		std::string name = title->getText();
 		std::string originalName = LIBRARY->generaltexth->translate(town->getNameTextID());
@@ -1554,10 +1557,14 @@ CCastleInterface::CCastleInterface(const CGTownInstance * Town, const CGTownInst
 	income = std::make_shared<CLabel>(195, 443, FONT_SMALL, ETextAlignment::CENTER);
 	icon = std::make_shared<CAnimImage>(AnimationPath::builtin("ITPT"), 0, 0, 15, 387);
 
-	exit = std::make_shared<CButton>(Point(744, 544), AnimationPath::builtin("TSBTNS"), CButton::tooltip(LIBRARY->generaltexth->translate("core.tcommand.8")), [&](){close();}, EShortcut::GLOBAL_RETURN);
+	exit = std::make_shared<CButton>(dualScreen ? Point(DualScreen::panelWidth() - 56, 604) : Point(744, 544), AnimationPath::builtin("TSBTNS"), CButton::tooltip(LIBRARY->generaltexth->translate("core.tcommand.8")), [&](){close();}, EShortcut::GLOBAL_RETURN);
 	exit->setImageOrder(4, 5, 6, 7);
+	if(dualScreen)
+		exit->setImageWidth(42);
 
-	auto split = std::make_shared<CButton>(Point(744, 382), AnimationPath::builtin("TSBTNS"), CButton::tooltip(LIBRARY->generaltexth->translate("core.tcommand.3")), [this]() { garr->splitClick(); }, EShortcut::HERO_ARMY_SPLIT);
+	auto split = std::make_shared<CButton>(dualScreen ? Point(DualScreen::panelWidth() - 52, 668) : Point(744, 382), AnimationPath::builtin("TSBTNS"), CButton::tooltip(LIBRARY->generaltexth->translate("core.tcommand.3")), [this]() { garr->splitClick(); }, EShortcut::HERO_ARMY_SPLIT);
+	if(dualScreen)
+		split->setImageWidth(42);
 	garr->addSplitBtn(split);
 
 	Rect barRect(9, 182, 732, 18);
@@ -1577,6 +1584,14 @@ CCastleInterface::CCastleInterface(const CGTownInstance * Town, const CGTownInst
 
 	recreateIcons();
 	createDualScreenPanel();
+	if(dualScreen)
+	{
+		moveChildForeground(exit.get());
+		moveChildForeground(garr.get());
+		moveChildForeground(heroes.get());
+		for(const auto & creatureInfo : creainfo)
+			moveChildForeground(creatureInfo.get());
+	}
 	if (!from)
 		adventureInt->onAudioPaused();
 	ENGINE->music().playMusicFromSet("faction", town->getFaction()->getJsonKey(), true, false);
@@ -1763,12 +1778,19 @@ void CCastleInterface::recreateIcons()
 	bool compactCreatureInfo = useCompactCreatureBox();
 	bool useAvailableCreaturesForLabel = useAvailableAmountAsCreatureLabel();
 
-	for(size_t i=0; i<4; i++)
-		creainfo.push_back(std::make_shared<CCreaInfo>(Point(14 + 55 * (int)i, 459), town, (int)i, compactCreatureInfo, useAvailableCreaturesForLabel));
+	if(DualScreen::isEnabled())
+	{
+		for(size_t i = 0; i < 8; ++i)
+			creainfo.push_back(std::make_shared<CCreaInfo>(Point(18 + 62 * static_cast<int>(i), 926), town, static_cast<int>(i), compactCreatureInfo, useAvailableCreaturesForLabel));
+	}
+	else
+	{
+		for(size_t i = 0; i < 4; i++)
+			creainfo.push_back(std::make_shared<CCreaInfo>(Point(14 + 55 * static_cast<int>(i), 459), town, static_cast<int>(i), compactCreatureInfo, useAvailableCreaturesForLabel));
 
-
-	for(size_t i=0; i<4; i++)
-		creainfo.push_back(std::make_shared<CCreaInfo>(Point(14 + 55 * (int)i, 507), town, (int)i + 4, compactCreatureInfo, useAvailableCreaturesForLabel));
+		for(size_t i = 0; i < 4; i++)
+			creainfo.push_back(std::make_shared<CCreaInfo>(Point(14 + 55 * static_cast<int>(i), 507), town, static_cast<int>(i) + 4, compactCreatureInfo, useAvailableCreaturesForLabel));
+	}
 
 	updateDualScreenPanelStatus();
 }
@@ -1783,16 +1805,16 @@ void CCastleInterface::createDualScreenPanel()
 	dualScreenPanelWidgets.push_back(std::make_shared<CFilledTexture>(ImagePath::builtin("DiBoxBck"), Rect(0, panelTop, panelWidth, DualScreen::panelHeight())));
 	dualScreenFactionOverlay = std::make_shared<DualScreenFactionOverlay>(Rect(0, panelTop, panelWidth, DualScreen::panelHeight()));
 	dualScreenPanelWidgets.push_back(dualScreenFactionOverlay);
-	dualScreenPanelWidgets.push_back(std::make_shared<TransparentFilledRectangle>(Rect(10, 606, panelWidth - 20, 78), ColorRGBA(24, 14, 8, 92), ColorRGBA(128, 100, 75, 230), 2));
+	dualScreenPanelWidgets.push_back(std::make_shared<TransparentFilledRectangle>(Rect(10, 606, panelWidth - 20, 58), ColorRGBA(24, 14, 8, 92), ColorRGBA(128, 100, 75, 230), 2));
 
-	dualScreenTownLabel = std::make_shared<CLabel>(panelWidth / 2, 615, FONT_BIG, ETextAlignment::CENTER, Colors::YELLOW, "", panelWidth - 32);
+	dualScreenTownLabel = std::make_shared<CLabel>(panelWidth / 2, 612, FONT_BIG, ETextAlignment::CENTER, Colors::YELLOW, "", 420);
 	dualScreenPanelWidgets.push_back(dualScreenTownLabel);
 
-	auto goldIcon = std::make_shared<CAnimImage>(AnimationPath::builtin("RESOURCE"), GameResID(EGameResID::GOLD).getNum(), 0, 156, 644);
+	auto goldIcon = std::make_shared<CAnimImage>(AnimationPath::builtin("RESOURCE"), GameResID(EGameResID::GOLD).getNum(), 0, 100, 632);
 	dualScreenPanelWidgets.push_back(goldIcon);
-	dualScreenGoldLabel = std::make_shared<CLabel>(205, 654, FONT_MEDIUM, ETextAlignment::CENTER, Colors::WHITE, "", 96);
+	dualScreenGoldLabel = std::make_shared<CLabel>(147, 650, FONT_MEDIUM, ETextAlignment::CENTER, Colors::WHITE, "", 90);
 	dualScreenPanelWidgets.push_back(dualScreenGoldLabel);
-	dualScreenAvailableLabel = std::make_shared<CLabel>(393, 654, FONT_MEDIUM, ETextAlignment::CENTER, Colors::WHITE, "", panelWidth / 2 - 54);
+	dualScreenAvailableLabel = std::make_shared<CLabel>(343, 650, FONT_MEDIUM, ETextAlignment::CENTER, Colors::WHITE, "", 190);
 	dualScreenPanelWidgets.push_back(dualScreenAvailableLabel);
 
 	const auto buildingLabel = [this](BuildingID building, const std::string & fallback)
@@ -1802,16 +1824,16 @@ void CCastleInterface::createDualScreenPanel()
 	};
 	auto addTile = [this, panelWidth](int column, int columns, const std::string & label, const AnimationPath & iconPath, size_t iconFrame, const std::function<void()> & callback, bool enabled)
 	{
-		const int centerX = panelWidth * (2 * column + 1) / (2 * columns);
-		const int buttonWidth = 64;
-		const int buttonY = 704;
+		const int centerX = 84 + 336 * column / (columns - 1);
+		const int buttonWidth = 52;
+		const int buttonY = 668;
 		auto button = std::make_shared<CButton>(Point(centerX - buttonWidth / 2, buttonY), AnimationPath::builtin("castleInterfaceQuickAccess"), CButton::tooltip(label), callback);
 		button->setImageWidth(buttonWidth);
 		button->setOverlay(std::make_shared<CAnimImage>(iconPath, iconFrame));
 		button->block(!enabled);
 		dualScreenPanelWidgets.push_back(button);
 
-		auto text = std::make_shared<CLabel>(centerX, 778, FONT_MEDIUM, ETextAlignment::CENTER, Colors::WHITE, label, panelWidth / columns - 8);
+		auto text = std::make_shared<CLabel>(centerX, 722, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, label, 104);
 		dualScreenPanelWidgets.push_back(text);
 	};
 
@@ -1819,8 +1841,6 @@ void CCastleInterface::createDualScreenPanel()
 	const std::string hallName = buildingLabel(BuildingID::TOWN_HALL, recruitName);
 	const std::string guildName = buildingLabel(BuildingID::MAGES_GUILD_1, recruitName);
 	const std::string marketName = buildingLabel(BuildingID::MARKETPLACE, recruitName);
-	const std::string exitName = LIBRARY->generaltexth->translate("core.tcommand.8");
-
 	addTile(0, 4, hallName, town->getTown()->clientInfo.buildingsIcons, static_cast<size_t>(BuildingID::TOWN_HALL), [this](){ builds->enterTownHall(); }, true);
 	const int recruitIcon = town->fortLevel() == CGTownInstance::EFortLevel::NONE ? 3 : town->fortLevel() - 1;
 	addTile(1, 4, recruitName, AnimationPath::builtin("itmcl"), recruitIcon, [this](){ builds->enterToTheQuickRecruitmentWindow(); }, true);
@@ -1835,12 +1855,6 @@ void CCastleInterface::createDualScreenPanel()
 				break;
 			}
 	addTile(3, 4, marketName, town->getTown()->clientInfo.buildingsIcons, static_cast<size_t>(BuildingID::MARKETPLACE), [this](){ builds->enterAnyMarket(); }, marketAvailable);
-
-	auto exitButton = std::make_shared<CButton>(Point((panelWidth - 56) / 2, 867), AnimationPath::builtin("TSBTNS"), CButton::tooltip(exitName), [this](){ close(); });
-	exitButton->setImageOrder(4, 5, 6, 7);
-	exitButton->setImageWidth(56);
-	dualScreenPanelWidgets.push_back(exitButton);
-	dualScreenPanelWidgets.push_back(std::make_shared<CLabel>(panelWidth / 2, 938, FONT_MEDIUM, ETextAlignment::CENTER, Colors::WHITE, exitName, panelWidth - 24));
 
 	updateDualScreenPanelStatus();
 }

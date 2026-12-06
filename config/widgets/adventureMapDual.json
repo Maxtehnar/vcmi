@@ -213,9 +213,9 @@
 					"name": "buttonsContainer1",
 					"area": {
 						"left": 0,
-						"top": 204,
+						"top": 222,
 						"width": 533,
-						"height": 178
+						"height": 152
 					},
 					"items": [
 						{
@@ -230,8 +230,8 @@
 							"area": {
 								"top": 0,
 								"left": 8,
-								"width": 52,
-								"height": 52
+								"width": 76,
+								"height": 76
 							}
 						},
 						{
@@ -239,9 +239,9 @@
 							"hideWhen": "mapLayerSurface",
 							"area": {
 								"top": 0,
-								"left": 124,
-								"width": 52,
-								"height": 52
+								"left": 84,
+								"width": 76,
+								"height": 76
 							},
 							"items": [
 								{
@@ -256,8 +256,8 @@
 									"area": {
 										"top": 0,
 										"left": 0,
-										"width": 52,
-										"height": 52
+										"width": 76,
+										"height": 76
 									}
 								}
 							]
@@ -267,9 +267,9 @@
 							"hideWhen": "mapLayerUnderground",
 							"area": {
 								"top": 0,
-								"left": 124,
-								"width": 52,
-								"height": 52
+								"left": 84,
+								"width": 76,
+								"height": 76
 							},
 							"items": [
 								{
@@ -284,8 +284,8 @@
 									"area": {
 										"top": 0,
 										"left": 0,
-										"width": 52,
-										"height": 52
+										"width": 76,
+										"height": 76
 									}
 								}
 							]
@@ -301,9 +301,9 @@
 							"scaleToArea": true,
 							"area": {
 								"top": 0,
-								"left": 240,
-								"width": 52,
-								"height": 52
+								"left": 160,
+								"width": 76,
+								"height": 76
 							}
 						},
 						{
@@ -311,9 +311,9 @@
 							"hideWhen": "heroAwake",
 							"area": {
 								"top": 0,
-								"left": 473,
-								"width": 52,
-								"height": 52
+								"left": 236,
+								"width": 76,
+								"height": 76
 							},
 							"items": [
 								{
@@ -328,8 +328,8 @@
 									"area": {
 										"top": 0,
 										"left": 0,
-										"width": 52,
-										"height": 52
+										"width": 76,
+										"height": 76
 									}
 								}
 							]
@@ -339,9 +339,9 @@
 							"hideWhen": "heroSleeping",
 							"area": {
 								"top": 0,
-								"left": 473,
-								"width": 52,
-								"height": 52
+								"left": 236,
+								"width": 76,
+								"height": 76
 							},
 							"items": [
 								{
@@ -356,8 +356,8 @@
 									"area": {
 										"top": 0,
 										"left": 0,
-										"width": 52,
-										"height": 52
+										"width": 76,
+										"height": 76
 									}
 								}
 							]
@@ -372,10 +372,10 @@
 							"borderColor": [128, 100, 75],
 							"scaleToArea": true,
 							"area": {
-								"top": 56,
-								"left": 41,
-								"width": 52,
-								"height": 52
+								"top": 76,
+								"left": 8,
+								"width": 76,
+								"height": 76
 							}
 						},
 						{
@@ -388,10 +388,10 @@
 							"borderColor": [128, 100, 75],
 							"scaleToArea": true,
 							"area": {
-								"top": 56,
-								"left": 174,
-								"width": 52,
-								"height": 52
+								"top": 76,
+								"left": 84,
+								"width": 76,
+								"height": 76
 							}
 						},
 						{
@@ -404,10 +404,10 @@
 							"borderColor": [128, 100, 75],
 							"scaleToArea": true,
 							"area": {
-								"top": 54,
-								"left": 307,
-								"width": 52,
-								"height": 52
+								"top": 76,
+								"left": 160,
+								"width": 76,
+								"height": 76
 							}
 						},
 						{
@@ -420,10 +420,10 @@
 							"borderColor": [128, 100, 75],
 							"scaleToArea": true,
 							"area": {
-								"top": 56,
-								"left": 440,
-								"width": 52,
-								"height": 52
+								"top": 76,
+								"left": 236,
+								"width": 76,
+								"height": 76
 							}
 						},
 						{
@@ -432,14 +432,16 @@
 							"image": "IAM000.DEF",
 							"help": "core.help.301",
 							"hotkey": "adventureNextHero",
+							"wideTile": true,
+							"iconWidth": 76,
 							"playerColored": true,
 							"borderColor": [128, 100, 75],
 							"scaleToArea": true,
 							"area": {
 								"top": 0,
-								"left": 357,
-								"width": 52,
-								"height": 52
+								"left": 320,
+								"width": 204,
+								"height": 76
 							}
 						},
 						{
@@ -449,14 +451,16 @@
 							"hotkey": "gameEndTurn",
 							"help": "core.help.302",
 							"playerColored": true,
+							"wideTile": true,
+							"iconWidth": 76,
 							"scaleToArea": true,
 							"borderColor": "gold",
 							"highlightedBorderColor": "bright-yellow",
 							"area": {
-								"top": 112,
-								"left": 234,
-								"width": 64,
-								"height": 64
+								"top": 76,
+								"left": 320,
+								"width": 204,
+								"height": 76
 							}
 						}
 					]

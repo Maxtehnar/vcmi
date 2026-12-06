@@ -22,6 +22,7 @@
 #include "../gui/Shortcut.h"
 #include "../mapView/MapView.h"
 #include "render/AssetGenerator.h"
+#include "render/Canvas.h"
 #include "render/EFont.h"
 #include "render/IImage.h"
 #include "render/IRenderHandler.h"
@@ -41,6 +42,45 @@
 #include "../../lib/entities/ResourceTypeHandler.h"
 #include "../../lib/MapLayerHandler.h"
 #include "../render/DualScreen.h"
+
+#include <algorithm>
+
+namespace
+{
+class AdventureMapWideTileButton final : public CButton
+{
+	std::shared_ptr<CLabel> title;
+
+public:
+	AdventureMapWideTileButton(const Point & position, const Point & size, const AnimationPath & image,
+		const std::pair<std::string, std::string> & help, bool playerColored, int iconWidth)
+		: CButton(position, image, help, 0, EShortcut::NONE, playerColored)
+	{
+		setImageWidth(iconWidth);
+		pos.w = size.x;
+		pos.h = size.y;
+		setBorderColor(ColorRGBA(128, 100, 75, 240));
+		setHighlightedBorderColor(ColorRGBA(255, 215, 80, 255));
+
+		const int textWidth = std::max(0, size.x - iconWidth - 14);
+		title = std::make_shared<CLabel>(0, 0, FONT_SMALL, ETextAlignment::CENTER, Colors::YELLOW, help.first, textWidth);
+		addChild(title.get());
+		title->moveTo(Point(position.x + iconWidth + 7 + textWidth / 2, position.y + size.y / 2));
+	}
+
+	void show(Canvas & to) override
+	{
+		to.drawColorBlended(pos, ColorRGBA(42, 27, 16, 230));
+		CButton::show(to);
+	}
+
+	void showAll(Canvas & to) override
+	{
+		to.drawColorBlended(pos, ColorRGBA(42, 27, 16, 230));
+		CButton::showAll(to);
+	}
+};
+}
 
 AdventureMapWidget::AdventureMapWidget( std::shared_ptr<AdventureMapShortcuts> shortcuts )
 	: shortcuts(shortcuts)
@@ -194,9 +234,17 @@ std::shared_ptr<CIntObject> AdventureMapWidget::buildMapButton(const JsonNode & 
 		ENGINE->renderHandler().updateGeneratedAssets();
 	}
 
-	auto button = std::make_shared<CButton>(position.topLeft(), image, help, 0, EShortcut::NONE, playerColored);
-	if (DualScreen::isEnabled() && input["scaleToArea"].Bool())
-		button->setImageWidth(position.w);
+	std::shared_ptr<CButton> button;
+	if(DualScreen::isEnabled() && input["wideTile"].Bool())
+	{
+		button = std::make_shared<AdventureMapWideTileButton>(position.topLeft(), position.dimensions(), image, help, playerColored, input["iconWidth"].Integer());
+	}
+	else
+	{
+		button = std::make_shared<CButton>(position.topLeft(), image, help, 0, EShortcut::NONE, playerColored);
+		if (DualScreen::isEnabled() && input["scaleToArea"].Bool())
+			button->setImageWidth(position.w);
+	}
 
 	loadButtonBorderColor(button, input["borderColor"]);
 	if (!input["highlightedBorderColor"].isNull())
