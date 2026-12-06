@@ -1821,10 +1821,10 @@ void CCastleInterface::createDualScreenPanel()
 	const std::string marketName = buildingLabel(BuildingID::MARKETPLACE, recruitName);
 	const std::string exitName = LIBRARY->generaltexth->translate("core.tcommand.8");
 
-	addTile(0, 4, hallName, town->getTown()->clientInfo.buildingsIcons, BuildingID::TOWN_HALL.getNum(), [this](){ builds->enterTownHall(); }, true);
+	addTile(0, 4, hallName, town->getTown()->clientInfo.buildingsIcons, static_cast<size_t>(BuildingID::TOWN_HALL), [this](){ builds->enterTownHall(); }, true);
 	const int recruitIcon = town->fortLevel() == CGTownInstance::EFortLevel::NONE ? 3 : town->fortLevel() - 1;
 	addTile(1, 4, recruitName, AnimationPath::builtin("itmcl"), recruitIcon, [this](){ builds->enterToTheQuickRecruitmentWindow(); }, true);
-	addTile(2, 4, guildName, town->getTown()->clientInfo.buildingsIcons, BuildingID::MAGES_GUILD_1.getNum(), [this](){ builds->enterMagesGuild(); }, town->hasBuilt(BuildingID::MAGES_GUILD_1));
+	addTile(2, 4, guildName, town->getTown()->clientInfo.buildingsIcons, static_cast<size_t>(BuildingID::MAGES_GUILD_1), [this](){ builds->enterMagesGuild(); }, town->hasBuilt(BuildingID::MAGES_GUILD_1));
 
 	bool marketAvailable = town->hasBuilt(BuildingID::MARKETPLACE);
 	if(!marketAvailable)
@@ -1834,7 +1834,7 @@ void CCastleInterface::createDualScreenPanel()
 				marketAvailable = true;
 				break;
 			}
-	addTile(3, 4, marketName, town->getTown()->clientInfo.buildingsIcons, BuildingID::MARKETPLACE.getNum(), [this](){ builds->enterAnyMarket(); }, marketAvailable);
+	addTile(3, 4, marketName, town->getTown()->clientInfo.buildingsIcons, static_cast<size_t>(BuildingID::MARKETPLACE), [this](){ builds->enterAnyMarket(); }, marketAvailable);
 
 	auto exitButton = std::make_shared<CButton>(Point((panelWidth - 56) / 2, 867), AnimationPath::builtin("TSBTNS"), CButton::tooltip(exitName), [this](){ close(); });
 	exitButton->setImageOrder(4, 5, 6, 7);
