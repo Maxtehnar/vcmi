@@ -9,7 +9,7 @@
 #pragma once
 
 #include "../gui/CIntObject.h"
-#include "../render/Canvas.h"
+#include "render/Canvas.h"
 
 #include "../../lib/Color.h"
 #include "../../lib/constants/EntityIdentifiers.h"

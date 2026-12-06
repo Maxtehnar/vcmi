@@ -390,7 +390,6 @@ void AdventureMapInterface::keyReleased(EShortcut key)
 void AdventureMapInterface::onSelectionChanged(const CArmedInstance *sel)
 {
 	assert(sel);
-	widget->setSelectedFaction(sel->getFactionID());
 
 	widget->getInfoBar()->popAll();
 	mapAudio->onSelectionChanged(sel);
@@ -404,6 +403,7 @@ void AdventureMapInterface::onSelectionChanged(const CArmedInstance *sel)
 	if(sel->ID==Obj::TOWN)
 	{
 		auto town = dynamic_cast<const CGTownInstance*>(sel);
+		widget->setSelectedFaction(town->getFactionID());
 
 		widget->getInfoBar()->showTownSelection(town);
 		widget->getTownList()->updateWidget();
@@ -414,6 +414,7 @@ void AdventureMapInterface::onSelectionChanged(const CArmedInstance *sel)
 	else //hero selected
 	{
 		auto hero = dynamic_cast<const CGHeroInstance*>(sel);
+		widget->setSelectedFaction(hero->getFactionID());
 
 		widget->getInfoBar()->showHeroSelection(hero);
 		widget->getHeroList()->select(hero);
