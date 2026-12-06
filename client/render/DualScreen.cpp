@@ -10,6 +10,7 @@
 #include "StdInc.h"
 #include "DualScreen.h"
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <chrono>
@@ -536,12 +537,12 @@ int DualScreen::panelHeight()
 
 float DualScreen::panelCanvasX(float windowX)
 {
-    return windowX / PANEL_SCALE;
+	return std::clamp(windowX / PANEL_SCALE, 0.f, static_cast<float>(panelWidth() - 1));
 }
 
 float DualScreen::panelCanvasY(float windowY)
 {
-    return PAGE_HEIGHT + windowY / PANEL_SCALE;
+	return PAGE_HEIGHT + std::clamp(windowY / PANEL_SCALE, 0.f, static_cast<float>(panelHeight() - 1));
 }
 
 #ifdef VCMI_ANDROID
