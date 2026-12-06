@@ -98,9 +98,10 @@ void InputSourceMouse::convertToRenderCoordinates(SDL_Event & event)
 
 void InputSourceMouse::handleEventMouseMotion(const SDL_MouseMotionEvent & motion)
 {
-	Point newPosition = Point(motion.x, motion.y) / ENGINE->screenHandler().getScalingFactor();
-	motionAccumulatedX += -motion.xrel / ENGINE->screenHandler().getScalingFactor();
-	motionAccumulatedY += -motion.yrel / ENGINE->screenHandler().getScalingFactor();
+	const int scalingFactor = motion.which == DualScreen::INJECTED_MOUSE_ID ? 1 : ENGINE->screenHandler().getScalingFactor();
+	Point newPosition = Point(motion.x, motion.y) / scalingFactor;
+	motionAccumulatedX += -motion.xrel / scalingFactor;
+	motionAccumulatedY += -motion.yrel / scalingFactor;
 	Point distance = Point(motionAccumulatedX, motionAccumulatedY);
 	motionAccumulatedX -= distance.x;
 	motionAccumulatedY -= distance.y;
@@ -119,7 +120,8 @@ void InputSourceMouse::handleEventMouseMotion(const SDL_MouseMotionEvent & motio
 
 void InputSourceMouse::handleEventMouseButtonDown(const SDL_MouseButtonEvent & button)
 {
-	Point position = Point(button.x, button.y) / ENGINE->screenHandler().getScalingFactor();
+	const int scalingFactor = button.which == DualScreen::INJECTED_MOUSE_ID ? 1 : ENGINE->screenHandler().getScalingFactor();
+	Point position = Point(button.x, button.y) / scalingFactor;
 
 	switch(button.button)
 	{
@@ -159,7 +161,8 @@ void InputSourceMouse::handleEventMouseWheel(const SDL_MouseWheelEvent & wheel)
 
 void InputSourceMouse::handleEventMouseButtonUp(const SDL_MouseButtonEvent & button)
 {
-	Point position = Point(button.x, button.y) / ENGINE->screenHandler().getScalingFactor();
+	const int scalingFactor = button.which == DualScreen::INJECTED_MOUSE_ID ? 1 : ENGINE->screenHandler().getScalingFactor();
+	Point position = Point(button.x, button.y) / scalingFactor;
 
 	switch(button.button)
 	{

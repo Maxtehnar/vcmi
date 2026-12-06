@@ -20,6 +20,7 @@
 #include "gui/EventDispatcher.h"
 #include "gui/ShortcutHandler.h"
 #include "../render/IScreenHandler.h"
+#include "../render/DualScreen.h"
 
 #include "lib/CConfigHandler.h"
 
@@ -320,11 +321,15 @@ void InputSourceGameController::doCursorMove(int deltaX, int deltaY)
 {
 	if(deltaX == 0 && deltaY == 0)
 		return;
-	const Point & screenSize = ENGINE->screenDimensions();
+	const Point screenSize = ENGINE->screenDimensions();
 	const Point & cursorPosition = ENGINE->getCursorPosition();
 	int scalingFactor = ENGINE->screenHandler().getScalingFactor();
-	int newX = std::min(std::max(cursorPosition.x + deltaX, 0), screenSize.x);
-	int newY = std::min(std::max(cursorPosition.y + deltaY, 0), screenSize.y);
+	const int maxY = DualScreen::isEnabled() ? DualScreen::PAGE_HEIGHT + DualScreen::panelHeight() : screenSize.y;
+	int newY = std::min(std::max(cursorPosition.y + deltaY, 0), maxY);
+	const int maxX = DualScreen::isEnabled()
+		? (newY >= DualScreen::PAGE_HEIGHT ? DualScreen::panelWidth() : DualScreen::PAGE_WIDTH)
+		: screenSize.x;
+	int newX = std::min(std::max(cursorPosition.x + deltaX, 0), maxX);
 	Point targetPosition{newX, newY};
 	ENGINE->input().setCursorPosition(targetPosition);
 	ENGINE->cursor().cursorMove(ENGINE->getCursorPosition().x * scalingFactor, ENGINE->getCursorPosition().y * scalingFactor);

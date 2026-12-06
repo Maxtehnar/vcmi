@@ -1264,12 +1264,20 @@ void ScreenHandler::presentScreenTexture()
 	}
 
 	if(DualScreen::isEnabled())
+	{
 		presentDualScreen();
+		// In dual-screen mode the cursor must be composed before the canvas is split, so it
+		// appears on whichever physical screen currently contains its canvas position.
+		if(composeTarget == nullptr)
+			ENGINE->cursor().render();
+	}
 	else
+	{
 		composeFrame();
+		ENGINE->cursor().render();
+	}
 
 	DualScreen::setDiagnosticStage(DualScreen::DiagnosticStage::CursorRender);
-	ENGINE->cursor().render();
 	DualScreen::setDiagnosticStage(DualScreen::DiagnosticStage::RenderPresent);
 	SDL_RenderPresent(renderer);
 	DualScreen::recordFramePresented(std::chrono::duration<double, std::milli>(DiagnosticClock::now() - diagnosticStart).count());
@@ -1339,6 +1347,7 @@ void ScreenHandler::presentDualScreen() const
 		const auto composeStart = Clock::now();
 		SDL_SetRenderTarget(renderer, composeTarget);
 		composeFrame();
+		ENGINE->cursor().render();
 		const double composeMs = std::chrono::duration<double, std::milli>(Clock::now() - composeStart).count();
 
 		double readbackMs = 0.0;

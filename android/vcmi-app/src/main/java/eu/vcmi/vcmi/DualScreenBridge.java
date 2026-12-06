@@ -306,6 +306,9 @@ public final class DualScreenBridge
                     }
                 }
             });
+            // Make the Presentation surface a reliable touch target on devices that do not
+            // assign touch focus to a bare SurfaceView by default.
+            view.setClickable(true);
             view.setOnTouchListener(new TouchForwarder(getContext()));
             setContentView(view);
         }
