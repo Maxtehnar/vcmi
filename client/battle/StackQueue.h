@@ -65,6 +65,7 @@ public:
 	const bool embedded;
 
 	StackQueue(bool Embedded, BattleInterface & owner);
+	void fitDualScreenPanel();
 	void update();
 	std::optional<uint32_t> getHoveredUnitIdIfAny() const;
 

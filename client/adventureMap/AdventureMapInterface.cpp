@@ -390,6 +390,7 @@ void AdventureMapInterface::keyReleased(EShortcut key)
 void AdventureMapInterface::onSelectionChanged(const CArmedInstance *sel)
 {
 	assert(sel);
+	widget->setSelectedFaction(sel->getFactionID());
 
 	widget->getInfoBar()->popAll();
 	mapAudio->onSelectionChanged(sel);

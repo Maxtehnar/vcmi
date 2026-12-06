@@ -18,6 +18,7 @@ class MapView;
 class CInfoBar;
 class IImage;
 class AdventureMapShortcuts;
+class DualScreenFactionOverlay;
 enum class EAdventureState;
 
 /// Internal class of AdventureMapInterface that contains actual UI elements
@@ -36,6 +37,7 @@ class AdventureMapWidget : public InterfaceObjectConfigurable
 	std::shared_ptr<CMinimap> minimap;
 	std::shared_ptr<MapView> mapView;
 	std::shared_ptr<CInfoBar> infoBar;
+	std::shared_ptr<DualScreenFactionOverlay> factionOverlay;
 
 	std::shared_ptr<AdventureMapShortcuts> shortcuts;
 
@@ -77,6 +79,7 @@ public:
 	std::shared_ptr<CInfoBar> getInfoBar();
 
 	void setPlayerColor(const PlayerColor & player);
+	void setSelectedFaction(const FactionID & faction);
 
 	void onMapViewMoved(const Rect & visibleArea, int mapLevel);
 	void updateActiveState();
@@ -106,6 +109,7 @@ class CAdventureMapIcon : public CIntObject
 	size_t iconsPerPlayer;
 public:
 	CAdventureMapIcon(const Point & position, const AnimationPath & image, size_t index, size_t iconsPerPlayer);
+	void setImageSize(const Point & size);
 
 	void setPlayerColor(const PlayerColor & player);
 };

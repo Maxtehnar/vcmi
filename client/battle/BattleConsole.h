@@ -60,6 +60,7 @@ private:
 
 public:
 	BattleConsole(const BattleInterface & owner, const std::shared_ptr<CPicture> & backgroundSource, const Point & objectPos, const Point & imagePos, const Point & size);
+	void setDualScreenBounds(const Rect & bounds);
 
 	void showAll(Canvas & to) override;
 	void deactivate() override;

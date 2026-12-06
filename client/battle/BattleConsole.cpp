@@ -156,6 +156,15 @@ BattleConsole::BattleConsole(const BattleInterface & owner, const std::shared_pt
 	background = std::make_shared<CPicture>(backgroundSource->getSurface(), Rect(imagePos, size), 0, 0);
 }
 
+void BattleConsole::setDualScreenBounds(const Rect & bounds)
+{
+	moveTo(bounds.topLeft());
+	pos.w = bounds.w;
+	pos.h = bounds.h;
+	if(background)
+		background->disable();
+}
+
 void BattleConsole::deactivate()
 {
 	if(enteringText)

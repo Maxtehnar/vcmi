@@ -29,6 +29,7 @@ class CPicture;
 class CResDataBar;
 class CTextBox;
 class CTownList;
+class DualScreenFactionOverlay;
 class CGarrisonInt;
 class CComponent;
 class CComponentBox;
@@ -238,6 +239,7 @@ class CCastleInterface final : public CStatusbarWindow, public IGarrisonHolder, 
 	std::shared_ptr<LRClickableArea> fastWiki;
 	std::shared_ptr<CIntObject> townRadialArea;
 	std::vector<std::shared_ptr<CIntObject>> dualScreenPanelWidgets;
+	std::shared_ptr<DualScreenFactionOverlay> dualScreenFactionOverlay;
 	std::shared_ptr<CLabel> dualScreenTownLabel;
 	std::shared_ptr<CLabel> dualScreenGoldLabel;
 	std::shared_ptr<CLabel> dualScreenAvailableLabel;

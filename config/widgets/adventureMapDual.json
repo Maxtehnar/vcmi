@@ -213,9 +213,9 @@
 					"name": "buttonsContainer1",
 					"area": {
 						"left": 0,
-						"top": 226,
+						"top": 204,
 						"width": 533,
-						"height": 160
+						"height": 178
 					},
 					"items": [
 						{
@@ -229,9 +229,9 @@
 							"scaleToArea": true,
 							"area": {
 								"top": 0,
-								"left": 47,
-								"width": 40,
-								"height": 40
+								"left": 8,
+								"width": 52,
+								"height": 52
 							}
 						},
 						{
@@ -239,9 +239,9 @@
 							"hideWhen": "mapLayerSurface",
 							"area": {
 								"top": 0,
-								"left": 147,
-								"width": 40,
-								"height": 40
+								"left": 124,
+								"width": 52,
+								"height": 52
 							},
 							"items": [
 								{
@@ -256,8 +256,8 @@
 									"area": {
 										"top": 0,
 										"left": 0,
-										"width": 40,
-										"height": 40
+										"width": 52,
+										"height": 52
 									}
 								}
 							]
@@ -267,9 +267,9 @@
 							"hideWhen": "mapLayerUnderground",
 							"area": {
 								"top": 0,
-								"left": 147,
-								"width": 40,
-								"height": 40
+								"left": 124,
+								"width": 52,
+								"height": 52
 							},
 							"items": [
 								{
@@ -284,8 +284,8 @@
 									"area": {
 										"top": 0,
 										"left": 0,
-										"width": 40,
-										"height": 40
+										"width": 52,
+										"height": 52
 									}
 								}
 							]
@@ -301,9 +301,9 @@
 							"scaleToArea": true,
 							"area": {
 								"top": 0,
-								"left": 247,
-								"width": 40,
-								"height": 40
+								"left": 240,
+								"width": 52,
+								"height": 52
 							}
 						},
 						{
@@ -311,9 +311,9 @@
 							"hideWhen": "heroAwake",
 							"area": {
 								"top": 0,
-								"left": 447,
-								"width": 40,
-								"height": 40
+								"left": 473,
+								"width": 52,
+								"height": 52
 							},
 							"items": [
 								{
@@ -328,8 +328,8 @@
 									"area": {
 										"top": 0,
 										"left": 0,
-										"width": 40,
-										"height": 40
+										"width": 52,
+										"height": 52
 									}
 								}
 							]
@@ -339,9 +339,9 @@
 							"hideWhen": "heroSleeping",
 							"area": {
 								"top": 0,
-								"left": 447,
-								"width": 40,
-								"height": 40
+								"left": 473,
+								"width": 52,
+								"height": 52
 							},
 							"items": [
 								{
@@ -356,8 +356,8 @@
 									"area": {
 										"top": 0,
 										"left": 0,
-										"width": 40,
-										"height": 40
+										"width": 52,
+										"height": 52
 									}
 								}
 							]
@@ -372,10 +372,10 @@
 							"borderColor": [128, 100, 75],
 							"scaleToArea": true,
 							"area": {
-								"top": 50,
-								"left": 97,
-								"width": 40,
-								"height": 40
+								"top": 56,
+								"left": 41,
+								"width": 52,
+								"height": 52
 							}
 						},
 						{
@@ -388,10 +388,10 @@
 							"borderColor": [128, 100, 75],
 							"scaleToArea": true,
 							"area": {
-								"top": 50,
-								"left": 197,
-								"width": 40,
-								"height": 40
+								"top": 56,
+								"left": 174,
+								"width": 52,
+								"height": 52
 							}
 						},
 						{
@@ -404,10 +404,10 @@
 							"borderColor": [128, 100, 75],
 							"scaleToArea": true,
 							"area": {
-								"top": 50,
-								"left": 297,
-								"width": 40,
-								"height": 40
+								"top": 54,
+								"left": 307,
+								"width": 52,
+								"height": 52
 							}
 						},
 						{
@@ -420,10 +420,10 @@
 							"borderColor": [128, 100, 75],
 							"scaleToArea": true,
 							"area": {
-								"top": 50,
-								"left": 397,
-								"width": 40,
-								"height": 40
+								"top": 56,
+								"left": 440,
+								"width": 52,
+								"height": 52
 							}
 						},
 						{
@@ -437,9 +437,9 @@
 							"scaleToArea": true,
 							"area": {
 								"top": 0,
-								"left": 347,
-								"width": 40,
-								"height": 40
+								"left": 357,
+								"width": 52,
+								"height": 52
 							}
 						},
 						{
@@ -453,10 +453,10 @@
 							"borderColor": "gold",
 							"highlightedBorderColor": "bright-yellow",
 							"area": {
-								"top": 104,
-								"left": 227,
-								"width": 80,
-								"height": 40
+								"top": 112,
+								"left": 234,
+								"width": 64,
+								"height": 64
 							}
 						}
 					]
@@ -625,11 +625,12 @@
 					"name": "worldViewZoom1",
 					"image": "VWMAG1.DEF",
 					"hotkey": "adventureViewWorld1",
+					"scaleToArea": true,
 					"area": {
-						"top": 23,
+						"top": 24,
 						"left": 1,
 						"width": 60,
-						"height": 32
+						"height": 36
 					}
 				},
 				{
@@ -637,11 +638,12 @@
 					"name": "worldViewZoom2",
 					"image": "VWMAG2.DEF",
 					"hotkey": "adventureViewWorld2",
+					"scaleToArea": true,
 					"area": {
-						"top": 23,
+						"top": 24,
 						"left": 64,
 						"width": 60,
-						"height": 32
+						"height": 36
 					}
 				},
 				{
@@ -649,11 +651,12 @@
 					"name": "worldViewZoom4",
 					"image": "VWMAG4.DEF",
 					"hotkey": "adventureViewWorld4",
+					"scaleToArea": true,
 					"area": {
-						"top": 23,
+						"top": 24,
 						"left": 128,
 						"width": 60,
-						"height": 32
+						"height": 36
 					}
 				},
 				{
@@ -665,8 +668,8 @@
 					"area": {
 						"top": 59,
 						"left": 5,
-						"width": 32,
-						"height": 32
+						"width": 18,
+						"height": 18
 					}
 				},
 				{
@@ -678,8 +681,8 @@
 					"area": {
 						"top": 79,
 						"left": 5,
-						"width": 32,
-						"height": 32
+						"width": 18,
+						"height": 18
 					}
 				},
 				{
@@ -691,8 +694,8 @@
 					"area": {
 						"top": 99,
 						"left": 5,
-						"width": 32,
-						"height": 32
+						"width": 18,
+						"height": 18
 					}
 				},
 				{
@@ -704,8 +707,8 @@
 					"area": {
 						"top": 119,
 						"left": 5,
-						"width": 32,
-						"height": 32
+						"width": 18,
+						"height": 18
 					}
 				},
 				{
@@ -717,26 +720,26 @@
 					"area": {
 						"top": 139,
 						"left": 5,
-						"width": 32,
-						"height": 32
+						"width": 18,
+						"height": 18
 					}
 				},
 				{
 					"name": "worldViewLabelTitle",
 					"type": "label",
-					"font": "big",
+					"font": "small",
 					"alignment": "center",
 					"color": "yellow",
 					"position": {
 						"x": 94,
-						"y": 11
+						"y": 3
 					},
 					"text": "core.genrltxt.611"
 				},
 				{
 					"name": "worldViewLabelsObjects",
 					"type": "labelGroup",
-					"font": "big",
+					"font": "small",
 					"alignment": "left",
 					"color": "white",
 					"items": [
@@ -816,8 +819,8 @@
 					"area": {
 						"top": 183,
 						"left": 5,
-						"width": 32,
-						"height": 32
+						"width": 18,
+						"height": 18
 					}
 				},
 				{
@@ -829,8 +832,8 @@
 					"area": {
 						"top": 203,
 						"left": 5,
-						"width": 32,
-						"height": 32
+						"width": 18,
+						"height": 18
 					}
 				},
 				{
@@ -842,8 +845,8 @@
 					"area": {
 						"top": 223,
 						"left": 5,
-						"width": 32,
-						"height": 32
+						"width": 18,
+						"height": 18
 					}
 				},
 				{
@@ -855,8 +858,8 @@
 					"area": {
 						"top": 243,
 						"left": 5,
-						"width": 32,
-						"height": 32
+						"width": 18,
+						"height": 18
 					}
 				},
 				{
@@ -868,8 +871,8 @@
 					"area": {
 						"top": 263,
 						"left": 5,
-						"width": 32,
-						"height": 32
+						"width": 18,
+						"height": 18
 					}
 				},
 				{
@@ -881,8 +884,8 @@
 					"area": {
 						"top": 283,
 						"left": 5,
-						"width": 32,
-						"height": 32
+						"width": 18,
+						"height": 18
 					}
 				},
 				{
@@ -894,8 +897,8 @@
 					"area": {
 						"top": 303,
 						"left": 5,
-						"width": 32,
-						"height": 32
+						"width": 18,
+						"height": 18
 					}
 				},
 				{
@@ -907,8 +910,8 @@
 					"area": {
 						"top": 183,
 						"left": 154,
-						"width": 32,
-						"height": 32
+						"width": 18,
+						"height": 18
 					}
 				},
 				{
@@ -920,8 +923,8 @@
 					"area": {
 						"top": 203,
 						"left": 154,
-						"width": 32,
-						"height": 32
+						"width": 18,
+						"height": 18
 					}
 				},
 				{
@@ -933,8 +936,8 @@
 					"area": {
 						"top": 223,
 						"left": 154,
-						"width": 32,
-						"height": 32
+						"width": 18,
+						"height": 18
 					}
 				},
 				{
@@ -946,8 +949,8 @@
 					"area": {
 						"top": 243,
 						"left": 154,
-						"width": 32,
-						"height": 32
+						"width": 18,
+						"height": 18
 					}
 				},
 				{
@@ -959,8 +962,8 @@
 					"area": {
 						"top": 263,
 						"left": 154,
-						"width": 32,
-						"height": 32
+						"width": 18,
+						"height": 18
 					}
 				},
 				{
@@ -972,8 +975,8 @@
 					"area": {
 						"top": 283,
 						"left": 154,
-						"width": 32,
-						"height": 32
+						"width": 18,
+						"height": 18
 					}
 				},
 				{
@@ -985,14 +988,14 @@
 					"area": {
 						"top": 303,
 						"left": 154,
-						"width": 32,
-						"height": 32
+						"width": 18,
+						"height": 18
 					}
 				},
 				{
 					"name": "worldViewLabelsResources",
 					"type": "labelGroup",
-					"font": "big",
+					"font": "small",
 					"alignment": "center",
 					"color": "white",
 					"items": [
@@ -1050,7 +1053,7 @@
 				{
 					"name": "worldViewLabelMine",
 					"type": "label",
-					"font": "big",
+					"font": "small",
 					"alignment": "left",
 					"color": "white",
 					"position": {
@@ -1062,12 +1065,12 @@
 				{
 					"name": "worldViewLabelResource",
 					"type": "label",
-					"font": "big",
+					"font": "small",
 					"alignment": "right",
 					"color": "white",
 					"position": {
 						"x": 185,
-						"y": 190
+						"y": 170
 					},
 					"text": "core.genrltxt.618"
 				}
@@ -1088,10 +1091,10 @@
 					"type": "adventureMapContainer",
 					"hideWhen": "mapLayerSurface",
 					"area": {
-						"top": 321,
-						"left": 79,
-						"width": 32,
-						"height": 32
+						"top": 322,
+						"left": 77,
+						"width": 36,
+						"height": 36
 					},
 					"items": [
 						{
@@ -1100,11 +1103,12 @@
 							"image": "IAM003.DEF",
 							"hotkey": "adventureToggleMapLevel",
 							"playerColored": true,
+							"scaleToArea": true,
 							"area": {
 								"top": 0,
 								"left": 0,
-								"width": 32,
-								"height": 32
+								"width": 36,
+								"height": 36
 							}
 						}
 					]
@@ -1115,21 +1119,22 @@
 					"borderColor": "gold",
 					"image": "VWPUZ.DEF",
 					"hotkey": "adventureViewPuzzle",
+					"scaleToArea": true,
 					"area": {
-						"top": 321,
-						"left": 5,
-						"width": 66,
-						"height": 32
+						"top": 322,
+						"left": 1,
+						"width": 72,
+						"height": 36
 					}
 				},
 				{
 					"type": "adventureMapContainer",
 					"hideWhen": "mapLayerUnderground",
 					"area": {
-						"top": 321,
-						"left": 79,
-						"width": 32,
-						"height": 32
+						"top": 322,
+						"left": 77,
+						"width": 36,
+						"height": 36
 					},
 					"items": [
 						{
@@ -1138,11 +1143,12 @@
 							"image": "IAM010.DEF",
 							"playerColored": true,
 							"hotkey": "adventureToggleMapLevel",
+							"scaleToArea": true,
 							"area": {
 								"top": 0,
 								"left": 0,
-								"width": 32,
-								"height": 32
+								"width": 36,
+								"height": 36
 							}
 						}
 					]
@@ -1153,11 +1159,12 @@
 					"borderColor": "gold",
 					"image": "IOKAY32.DEF",
 					"hotkey": "adventureExitWorldView",
+					"scaleToArea": true,
 					"area": {
-						"top": 321,
-						"left": 119,
-						"width": 66,
-						"height": 32
+						"top": 322,
+						"left": 115,
+						"width": 72,
+						"height": 36
 					}
 				}
 			]

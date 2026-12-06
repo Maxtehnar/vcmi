@@ -19,6 +19,7 @@
 #include "../GameEngine.h"
 #include "../gui/WindowHandler.h"
 #include "render/Canvas.h"
+#include "render/DualScreen.h"
 #include "render/IFont.h"
 #include "render/IRenderHandler.h"
 #include "../widgets/GraphicalPrimitiveCanvas.h"
@@ -67,6 +68,21 @@ StackQueue::StackQueue(bool Embedded, BattleInterface & owner)
 		stackBoxes[i] = std::make_shared<StackBox>(this);
 		stackBoxes[i]->moveBy(Point(1 + (embedded ? 41 : 80) * i, 0));
 	}
+}
+
+void StackQueue::fitDualScreenPanel()
+{
+	if(!embedded || !DualScreen::isEnabled())
+		return;
+
+	// Leave two 77 px columns for the battle timers, with a 5 px gap on either side.
+	const size_t visibleSlots = static_cast<size_t>((DualScreen::panelWidth() - 2 * 77 - 10) / 41);
+	if(stackBoxes.size() > visibleSlots)
+		stackBoxes.resize(visibleSlots);
+
+	pos.w = static_cast<int>(stackBoxes.size()) * 41;
+	pos.h = 49;
+	moveTo(Point((DualScreen::panelWidth() - pos.w) / 2, DualScreen::PAGE_HEIGHT + 5));
 }
 
 void StackQueue::show(Canvas & to)

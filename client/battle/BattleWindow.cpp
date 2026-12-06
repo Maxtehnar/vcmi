@@ -31,8 +31,11 @@
 #include "../gui/WindowHandler.h"
 #include "render/CAnimation.h"
 #include "render/Canvas.h"
+#include "render/DualScreen.h"
 #include "render/IRenderHandler.h"
 #include "../widgets/Buttons.h"
+#include "../widgets/DualScreenFactionOverlay.h"
+#include "../widgets/GraphicalPrimitiveCanvas.h"
 #include "../widgets/Images.h"
 #include "../windows/CCreatureWindow.h"
 #include "../windows/CMarketWindow.h"
@@ -75,6 +78,16 @@ BattleWindow::BattleWindow(BattleInterface & Owner)
 	REGISTER_BUILDER("battleConsole", &BattleWindow::buildBattleConsole);
 	
 	const JsonNode config(JsonPath::builtin("config/widgets/BattleWindow2.json"));
+	if(DualScreen::isEnabled())
+	{
+		const int panelWidth = DualScreen::panelWidth();
+		const int panelTop = DualScreen::PAGE_HEIGHT;
+		dualScreenPanelBackground = std::make_shared<CFilledTexture>(ImagePath::builtin("DiBoxBck"), Rect(0, panelTop, panelWidth, DualScreen::panelHeight()));
+		dualScreenFactionOverlay = std::make_shared<DualScreenFactionOverlay>(Rect(0, panelTop, panelWidth, DualScreen::panelHeight()));
+		dualScreenQueueFrame = std::make_shared<TransparentFilledRectangle>(Rect(78, panelTop + 1, 377, 57), ColorRGBA(16, 10, 7, 100), ColorRGBA(128, 100, 75, 220), 2);
+		dualScreenConsoleFrame = std::make_shared<TransparentFilledRectangle>(Rect(84, panelTop + 65, 365, 44), ColorRGBA(16, 10, 7, 120), ColorRGBA(128, 100, 75, 220), 2);
+		dualScreenActionsFrame = std::make_shared<TransparentFilledRectangle>(Rect(84, panelTop + 328, 365, 62), ColorRGBA(16, 10, 7, 110), ColorRGBA(128, 100, 75, 220), 2);
+	}
 	
 	addShortcut(EShortcut::BATTLE_TOGGLE_QUICKSPELL, [this](){ this->toggleStickyQuickSpellVisibility();});
 	addShortcut(EShortcut::BATTLE_SPELL_SHORTCUT_0,  [this](){ useSpellIfPossible(0);  });
@@ -132,6 +145,7 @@ BattleWindow::BattleWindow(BattleInterface & Owner)
 	createQuickSpellWindow();
 	createStickyHeroInfoWindows();
 	createTimerInfoWindows();
+	setupDualScreenPanel();
 
 	if ( owner.isInTacticsMode() )
 		tacticPhaseStarted();
@@ -156,6 +170,7 @@ void BattleWindow::createQueue()
 		embedQueue = ENGINE->screenDimensions().y < 700 || queueSize == "small";
 
 	queue = std::make_shared<StackQueue>(embedQueue, owner);
+	queue->fitDualScreenPanel();
 	if(!embedQueue && showQueue)
 	{
 		//re-center, taking into account stack queue position
@@ -186,7 +201,7 @@ void BattleWindow::createStickyHeroInfoWindows()
 		attackerHeroWindow = std::make_shared<HeroInfoBasicPanel>(info, nullptr);
 	}
 
-	bool showInfoWindows = settings["battle"]["stickyHeroInfoWindows"].Bool();
+	bool showInfoWindows = DualScreen::isEnabled() ? dualScreenHeroWindowsVisible : settings["battle"]["stickyHeroInfoWindows"].Bool();
 
 	if(!showInfoWindows)
 	{
@@ -334,6 +349,15 @@ void BattleWindow::toggleStackInfoWindowsVisibility()
 		attackerStackWindow->setEnabled(show);
 	if(defenderStackWindow)
 		defenderStackWindow->setEnabled(show);
+	if(DualScreen::isEnabled())
+	{
+		const bool hasVisibleStackInfo = show && (attackerStackWindow || defenderStackWindow);
+		const bool showHeroWindows = dualScreenHeroWindowsVisible && !hasVisibleStackInfo;
+		if(attackerHeroWindow)
+			attackerHeroWindow->setEnabled(showHeroWindows);
+		if(defenderHeroWindow)
+			defenderHeroWindow->setEnabled(showHeroWindows);
+	}
 
 	ENGINE->windows().totalRedraw();
 }
@@ -347,6 +371,8 @@ void BattleWindow::hideQueue()
 	showQueue->Bool() = false;
 
 	queue->disable();
+	if(DualScreen::isEnabled() && dualScreenQueueFrame)
+		dualScreenQueueFrame->disable();
 
 	if (!queue->embedded)
 	{
@@ -368,6 +394,8 @@ void BattleWindow::showQueue()
 	showQueue->Bool() = true;
 
 	createQueue();
+	if(DualScreen::isEnabled() && dualScreenQueueFrame)
+		dualScreenQueueFrame->enable();
 	updateQueue();
 	setPositionInfoWindow();
 	ENGINE->windows().totalRedraw();
@@ -375,6 +403,15 @@ void BattleWindow::showQueue()
 
 void BattleWindow::toggleStickyHeroWindowsVisibility()
 {
+	if(DualScreen::isEnabled())
+	{
+		if(dualScreenHeroWindowsVisible)
+			hideStickyHeroWindows();
+		else
+			showStickyHeroWindows();
+		return;
+	}
+
 	if(settings["battle"]["stickyHeroInfoWindows"].Bool())
 		hideStickyHeroWindows();
 	else
@@ -383,11 +420,20 @@ void BattleWindow::toggleStickyHeroWindowsVisibility()
 
 void BattleWindow::hideStickyHeroWindows()
 {
-	if(settings["battle"]["stickyHeroInfoWindows"].Bool() == false)
+	if(DualScreen::isEnabled())
+	{
+		if(!dualScreenHeroWindowsVisible)
+			return;
+		dualScreenHeroWindowsVisible = false;
+	}
+	else if(settings["battle"]["stickyHeroInfoWindows"].Bool() == false)
 		return;
 
-	Settings showStickyHeroInfoWindows = settings.write["battle"]["stickyHeroInfoWindows"];
-	showStickyHeroInfoWindows->Bool() = false;
+	if(!DualScreen::isEnabled())
+	{
+		Settings showStickyHeroInfoWindows = settings.write["battle"]["stickyHeroInfoWindows"];
+		showStickyHeroInfoWindows->Bool() = false;
+	}
 
 	if(attackerHeroWindow)
 		attackerHeroWindow->disable();
@@ -400,11 +446,19 @@ void BattleWindow::hideStickyHeroWindows()
 
 void BattleWindow::showStickyHeroWindows()
 {
-	if(settings["battle"]["stickyHeroInfoWindows"].Bool() == true)
-		return;
-
-	Settings showStickyHeroInfoWindows = settings.write["battle"]["stickyHeroInfoWindows"];
-	showStickyHeroInfoWindows->Bool() = true;
+	if(DualScreen::isEnabled())
+	{
+		if(dualScreenHeroWindowsVisible)
+			return;
+		dualScreenHeroWindowsVisible = true;
+	}
+	else
+	{
+		if(settings["battle"]["stickyHeroInfoWindows"].Bool() == true)
+			return;
+		Settings showStickyHeroInfoWindows = settings.write["battle"]["stickyHeroInfoWindows"];
+		showStickyHeroInfoWindows->Bool() = true;
+	}
 
 
 	createStickyHeroInfoWindows();
@@ -447,6 +501,39 @@ Rect BattleWindow::controllerPromptArea(Rect field) const
 
 void BattleWindow::setPositionInfoWindow()
 {
+	if(DualScreen::isEnabled())
+	{
+		constexpr int infoTop = DualScreen::PAGE_HEIGHT + 70;
+		const int panelWidth = DualScreen::panelWidth();
+
+		if(attackerTimerWidget)
+			attackerTimerWidget->moveTo(Point(0, DualScreen::PAGE_HEIGHT + 3));
+		if(defenderTimerWidget)
+			defenderTimerWidget->moveTo(Point(panelWidth - defenderTimerWidget->pos.w, DualScreen::PAGE_HEIGHT + 3));
+
+		if(attackerHeroWindow)
+		{
+			attackerHeroWindow->moveTo(Point(2, infoTop));
+			attackerHeroWindow->setAboveBattlefield(false);
+		}
+		if(defenderHeroWindow)
+		{
+			defenderHeroWindow->moveTo(Point(panelWidth - 80, infoTop));
+			defenderHeroWindow->setAboveBattlefield(false);
+		}
+		if(attackerStackWindow)
+		{
+			attackerStackWindow->moveTo(Point(2, infoTop));
+			attackerStackWindow->setAboveBattlefield(false);
+		}
+		if(defenderStackWindow)
+		{
+			defenderStackWindow->moveTo(Point(panelWidth - 80, infoTop));
+			defenderStackWindow->setAboveBattlefield(false);
+		}
+		return;
+	}
+
 	int xOffsetAttacker = quickSpellWindow->isDisabled() ? 0 : -51;
 	int xOffsetDefender = unitActionWindow->isDisabled() ? 0 : 51;
 
@@ -498,6 +585,14 @@ void BattleWindow::updateStackInfoWindow(const CStack * stack)
 	OBJECT_CONSTRUCTION;
 
 	bool showInfoWindows = settings["battle"]["stackInfoBasicPanel"].Bool();
+	if(DualScreen::isEnabled())
+	{
+		const bool showHeroWindows = dualScreenHeroWindowsVisible && !(stack && showInfoWindows);
+		if(attackerHeroWindow)
+			attackerHeroWindow->setEnabled(showHeroWindows);
+		if(defenderHeroWindow)
+			defenderHeroWindow->setEnabled(showHeroWindows);
+	}
 
 	if(stack && stack->unitSide() == BattleSide::DEFENDER)
 	{
@@ -589,7 +684,14 @@ void BattleWindow::tacticPhaseStarted()
 	menuBattle->disable();
 	console->disable();
 
-	menuTactics->enable();
+	if(!DualScreen::isEnabled())
+		menuTactics->enable();
+	else
+	{
+		menuTactics->disable();
+		if(dualScreenConsoleFrame)
+			dualScreenConsoleFrame->disable();
+	}
 	tacticNext->enable();
 	tacticEnd->enable();
 
@@ -604,10 +706,15 @@ void BattleWindow::tacticPhaseEnded()
 	auto tacticNext = widget<CIntObject>("tacticNext");
 	auto tacticEnd = widget<CIntObject>("tacticEnd");
 
-	menuBattle->enable();
+	if(!DualScreen::isEnabled())
+		menuBattle->enable();
+	else
+		menuBattle->disable();
 	console->enable();
 
 	menuTactics->disable();
+	if(DualScreen::isEnabled() && dualScreenConsoleFrame)
+		dualScreenConsoleFrame->enable();
 	tacticNext->disable();
 	tacticEnd->disable();
 
@@ -1028,11 +1135,56 @@ void BattleWindow::onScreenResize()
 		hideStickyQuickSpellWindow();
 		showStickyQuickSpellWindow();
 	}
-	if(settings["battle"]["stickyHeroInfoWindows"].Bool())
+	if(DualScreen::isEnabled() || settings["battle"]["stickyHeroInfoWindows"].Bool())
 	{
 		hideStickyHeroWindows();
 		showStickyHeroWindows();
 	}
+	setupDualScreenPanel();
+}
+
+void BattleWindow::setupDualScreenPanel()
+{
+	if(!DualScreen::isEnabled())
+		return;
+
+	if(auto background = widget<CIntObject>("battleBarBackground"))
+		background->disable();
+	widget<CIntObject>("menuBattle")->disable();
+	widget<CIntObject>("menuTactics")->disable();
+	if(dualScreenQueueFrame)
+	{
+		if(settings["battle"]["showQueue"].Bool())
+			dualScreenQueueFrame->enable();
+		else
+			dualScreenQueueFrame->disable();
+	}
+	console->setDualScreenBounds(Rect(88, DualScreen::PAGE_HEIGHT + 66, 332, 32));
+
+	const auto placeButton = [this](const char * name, int x, int y, int width)
+	{
+		auto button = widget<CButton>(name);
+		button->setImageWidth(width);
+		button->moveTo(Point(x, y));
+	};
+
+	const int buttonTop = DualScreen::PAGE_HEIGHT + 334;
+	placeButton("options", 91, buttonTop, 44);
+	placeButton("surrender", 142, buttonTop, 44);
+	placeButton("flee", 193, buttonTop, 44);
+	placeButton("autofight", 244, buttonTop, 44);
+	placeButton("cast", 295, buttonTop, 44);
+	placeButton("wait", 346, buttonTop, 44);
+	placeButton("defence", 397, buttonTop, 44);
+	placeButton("tacticNext", 208, buttonTop, 44);
+	placeButton("tacticEnd", 281, buttonTop, 44);
+	placeButton("consoleUp", 424, DualScreen::PAGE_HEIGHT + 66, 18);
+	placeButton("consoleDown", 424, DualScreen::PAGE_HEIGHT + 84, 18);
+
+	if(const auto hero = owner.getBattle()->battleGetMyHero())
+		dualScreenFactionOverlay->setFaction(hero->getFactionID());
+	queue->fitDualScreenPanel();
+	setPositionInfoWindow();
 }
 
 void BattleWindow::close()

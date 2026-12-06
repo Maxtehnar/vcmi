@@ -4,6 +4,7 @@
 		{
 			// fix transparent gap between content and border
 			"type": "transparentFilledRectangle",
+			"name": "battleBarBackground",
 			"rect": {"x": 0, "y": 555, "w": 801, "h": 46},
 			"color": [0, 0, 0, 255]
 		},

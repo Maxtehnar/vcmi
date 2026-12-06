@@ -28,6 +28,9 @@ class HeroInfoBasicPanel;
 class StackInfoBasicPanel;
 class QuickSpellPanel;
 class UnitActionPanel;
+class DualScreenFactionOverlay;
+class CFilledTexture;
+class TransparentFilledRectangle;
 
 /// GUI object that handles functionality of panel at the bottom of combat screen
 class BattleWindow : public InterfaceObjectConfigurable
@@ -46,6 +49,12 @@ class BattleWindow : public InterfaceObjectConfigurable
 
 	std::shared_ptr<TurnTimerWidget> attackerTimerWidget;
 	std::shared_ptr<TurnTimerWidget> defenderTimerWidget;
+	std::shared_ptr<CFilledTexture> dualScreenPanelBackground;
+	std::shared_ptr<DualScreenFactionOverlay> dualScreenFactionOverlay;
+	std::shared_ptr<TransparentFilledRectangle> dualScreenQueueFrame;
+	std::shared_ptr<TransparentFilledRectangle> dualScreenConsoleFrame;
+	std::shared_ptr<TransparentFilledRectangle> dualScreenActionsFrame;
+	bool dualScreenHeroWindowsVisible = true;
 
 	/// button press handling functions
 	void bOptionsf();
@@ -91,6 +100,7 @@ class BattleWindow : public InterfaceObjectConfigurable
 	void createTimerInfoWindows();
 
 	std::shared_ptr<BattleConsole> buildBattleConsole(const JsonNode &) const;
+	void setupDualScreenPanel();
 
 	bool onlyOnePlayerHuman;
 

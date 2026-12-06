@@ -26,6 +26,7 @@
 #include "render/IImage.h"
 #include "render/IRenderHandler.h"
 #include "../widgets/Buttons.h"
+#include "../widgets/DualScreenFactionOverlay.h"
 #include "../widgets/Images.h"
 #include "../widgets/TextControls.h"
 
@@ -78,6 +79,16 @@ AdventureMapWidget::AdventureMapWidget( std::shared_ptr<AdventureMapShortcuts> s
 		playerColoredImages.push_back(ImagePath::fromJson(entry));
 
 	build(config);
+	if(DualScreen::isEnabled())
+	{
+		auto panelFill = std::dynamic_pointer_cast<CAdventureMapContainerWidget>(widget<CIntObject>("panelFill"));
+		if(panelFill)
+		{
+			factionOverlay = std::make_shared<DualScreenFactionOverlay>(Rect(0, DualScreen::PAGE_HEIGHT, DualScreen::panelWidth(), DualScreen::panelHeight()));
+			panelFill->addChild(factionOverlay.get());
+			panelFill->ownedChildren.push_back(factionOverlay);
+		}
+	}
 	addUsedEvents(KEYBOARD);
 
 	updateMapLayerButtonIcon();
@@ -277,7 +288,10 @@ std::shared_ptr<CIntObject> AdventureMapWidget::buildMapIcon(const JsonNode & in
 	size_t index = input["index"].Integer();
 	size_t perPlayer = input["perPlayer"].Integer();
 
-	return std::make_shared<CAdventureMapIcon>(area.topLeft(), AnimationPath::fromJson(input["image"]), index, perPlayer);
+	auto result = std::make_shared<CAdventureMapIcon>(area.topLeft(), AnimationPath::fromJson(input["image"]), index, perPlayer);
+	if(DualScreen::isEnabled())
+		result->setImageSize(area.dimensions());
+	return result;
 }
 
 std::shared_ptr<CIntObject> AdventureMapWidget::buildMapTownList(const JsonNode & input)
@@ -422,6 +436,12 @@ void AdventureMapWidget::setPlayerColor(const PlayerColor & player)
 	setPlayerChildren(this, player);
 }
 
+void AdventureMapWidget::setSelectedFaction(const FactionID & faction)
+{
+	if(factionOverlay)
+		factionOverlay->setFaction(faction);
+}
+
 void AdventureMapWidget::setPlayerChildren(CIntObject * widget, const PlayerColor & player)
 {
 	for(auto & entry : widget->children)
@@ -465,6 +485,11 @@ CAdventureMapIcon::CAdventureMapIcon(const Point & position, const AnimationPath
 	OBJECT_CONSTRUCTION;
 	pos += position;
 	image = std::make_shared<CAnimImage>(animation, index);
+}
+
+void CAdventureMapIcon::setImageSize(const Point & size)
+{
+	image->setScale(size);
 }
 
 void CAdventureMapIcon::setPlayerColor(const PlayerColor & player)
