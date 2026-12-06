@@ -15,10 +15,9 @@
 #include "render/IRenderHandler.h"
 
 #include "../../lib/constants/EntityIdentifiers.h"
-#include "../../lib/entities/faction/CFaction.h"
-#include "../../lib/entities/faction/CTown.h"
+#include "../../lib/filesystem/ResourcePath.h"
 
-/// Replaces the brown dual-screen panel fill with the selected faction's town background.
+/// Uses the game's solid, faction-colored variants of the brown dialog-box texture.
 class DualScreenFactionOverlay : public CIntObject
 {
 	std::shared_ptr<IImage> texture;
@@ -33,12 +32,27 @@ class DualScreenFactionOverlay : public CIntObject
 		textureName = newTextureName;
 		texture.reset();
 		if(!imagePath.empty())
-		{
 			texture = ENGINE->renderHandler().loadImage(imagePath, EImageBlitMode::OPAQUE);
-			if(texture)
-				texture->scaleTo(Point(pos.w, pos.h), EScalingAlgorithm::BILINEAR);
-		}
 		redraw();
+	}
+
+	static std::string backgroundColorForFaction(const FactionID & faction)
+	{
+		if(faction == FactionID::CASTLE)
+			return "blue";
+		if(faction == FactionID::RAMPART || faction == FactionID::FORTRESS)
+			return "green";
+		if(faction == FactionID::TOWER || faction == FactionID::CONFLUX)
+			return "teal";
+		if(faction == FactionID::INFERNO)
+			return "red";
+		if(faction == FactionID::NECROPOLIS)
+			return "purple";
+		if(faction == FactionID::DUNGEON)
+			return "pink";
+		if(faction == FactionID::STRONGHOLD)
+			return "orange";
+		return {};
 	}
 
 public:
@@ -51,19 +65,20 @@ public:
 
 	void setFaction(const FactionID & faction)
 	{
-		const auto * factionDefinition = faction.toFaction();
-		if(!factionDefinition || !factionDefinition->hasTown())
-		{
-			setTexture(ImagePath());
-			return;
-		}
-
-		setTexture(factionDefinition->getTown()->clientInfo.townBackground);
+		const auto color = backgroundColorForFaction(faction);
+		setTexture(color.empty()
+			? ImagePath()
+			: ImagePath::builtin("DialogBoxBackground_" + color + ".bmp"));
 	}
 
 	void showAll(Canvas & to) override
 	{
-		if(texture)
-			to.draw(texture, pos.topLeft());
+		if(!texture || texture->width() <= 0 || texture->height() <= 0)
+			return;
+
+		CanvasClipRectGuard guard(to, pos);
+		for(int y = pos.top(); y < pos.bottom(); y += texture->height())
+			for(int x = pos.left(); x < pos.right(); x += texture->width())
+				to.draw(texture, Point(x, y));
 	}
 };
