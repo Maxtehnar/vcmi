@@ -1356,6 +1356,7 @@ void ScreenHandler::presentDualScreen() const
 		const bool secondaryUpdated = DualScreen::secondaryDue();
 		if(secondaryUpdated)
 		{
+			static bool readbackWarningShown = false;
 			// first page goes to the second display. SDL_RenderReadPixels is a GPU-to-CPU
 			// synchronization point; measure it independently from the Java surface copy.
 			const SDL_Rect firstPage = {0, 0, DualScreen::PAGE_WIDTH, DualScreen::PAGE_HEIGHT};
@@ -1368,6 +1369,7 @@ void ScreenHandler::presentDualScreen() const
 			{
 				SDL_Surface * converted = nullptr;
 				DualScreen::PixelOrder order = DualScreen::PixelOrder::ARGB8888;
+				bool supportedPixelFormat = true;
 
 				if(pixels->format == SDL_PIXELFORMAT_ABGR8888)
 					order = DualScreen::PixelOrder::ABGR8888;
@@ -1376,13 +1378,27 @@ void ScreenHandler::presentDualScreen() const
 					const auto conversionStart = Clock::now();
 					converted = SDL_ConvertSurface(pixels, SDL_PIXELFORMAT_ARGB8888);
 					conversionMs = std::chrono::duration<double, std::milli>(Clock::now() - conversionStart).count();
+					supportedPixelFormat = converted != nullptr;
+					if(!supportedPixelFormat && !readbackWarningShown)
+					{
+						logGlobal->warn("Dual-screen GPU canvas: unable to convert readback surface format %u: %s", static_cast<unsigned int>(pixels->format), SDL_GetError());
+						readbackWarningShown = true;
+					}
 				}
 
 				SDL_Surface * source = converted != nullptr ? converted : pixels;
-				const auto copyStart = Clock::now();
-				DualScreen::setDiagnosticStage(DualScreen::DiagnosticStage::SecondaryEnqueue);
-				DualScreen::presentSecondaryPage(source->pixels, source->w, source->h, source->pitch, order);
-				copyMs = std::chrono::duration<double, std::milli>(Clock::now() - copyStart).count();
+				if(supportedPixelFormat && source->w >= DualScreen::PAGE_WIDTH && source->h >= DualScreen::PAGE_HEIGHT && source->pitch >= DualScreen::PAGE_WIDTH * 4)
+				{
+					const auto copyStart = Clock::now();
+					DualScreen::setDiagnosticStage(DualScreen::DiagnosticStage::SecondaryEnqueue);
+					DualScreen::presentSecondaryPage(source->pixels, source->w, source->h, source->pitch, order);
+					copyMs = std::chrono::duration<double, std::milli>(Clock::now() - copyStart).count();
+				}
+				else if(supportedPixelFormat && !readbackWarningShown)
+				{
+					logGlobal->warn("Dual-screen GPU canvas: invalid readback surface size or pitch (%dx%d, pitch=%d)", source->w, source->h, source->pitch);
+					readbackWarningShown = true;
+				}
 
 				if(converted != nullptr)
 					SDL_DestroySurface(converted);
