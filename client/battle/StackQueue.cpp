@@ -24,6 +24,7 @@
 #include "render/IRenderHandler.h"
 #include "../widgets/GraphicalPrimitiveCanvas.h"
 #include "../widgets/Images.h"
+#include "../widgets/DualScreenPanelLayout.h"
 #include "../widgets/TextControls.h"
 #include "../windows/CCreatureWindow.h"
 
@@ -82,7 +83,7 @@ void StackQueue::fitDualScreenPanel()
 
 	pos.w = static_cast<int>(stackBoxes.size()) * 41;
 	pos.h = 49;
-	moveTo(Point((DualScreen::panelWidth() - pos.w) / 2, DualScreen::PAGE_HEIGHT + 5));
+	moveTo(DualScreenPanelLayout::BattleLayout::queuePosition(pos.w));
 }
 
 void StackQueue::show(Canvas & to)

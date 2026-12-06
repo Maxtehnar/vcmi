@@ -1,0 +1,93 @@
+/*
+ * DualScreenPanelLayout.h, part of VCMI engine
+ *
+ * Authors: listed in file AUTHORS in main folder
+ *
+ * License: GNU General Public License v2.0 or later
+ * Full text of the license available in license.txt file, in main folder
+ */
+#pragma once
+
+#include "render/DualScreen.h"
+
+#include <array>
+
+/// Layout profiles for interactive panels shown on the lower RG DS display.
+namespace DualScreenPanelLayout
+{
+namespace Detail
+{
+inline constexpr int BASE_WIDTH = 533;
+inline constexpr int BASE_HEIGHT = 400;
+
+inline int x(int value)
+{
+	return (value * DualScreen::panelWidth() + BASE_WIDTH / 2) / BASE_WIDTH;
+}
+
+inline int y(int value)
+{
+	return DualScreen::PAGE_HEIGHT + (value * DualScreen::panelHeight() + BASE_HEIGHT / 2) / BASE_HEIGHT;
+}
+
+inline int width(int value)
+{
+	return (value * DualScreen::panelWidth() + BASE_WIDTH / 2) / BASE_WIDTH;
+}
+
+inline int height(int value)
+{
+	return (value * DualScreen::panelHeight() + BASE_HEIGHT / 2) / BASE_HEIGHT;
+}
+
+inline Rect rect(int left, int top, int w, int h)
+{
+	return Rect(x(left), y(top), width(w), height(h));
+}
+}
+
+inline Rect bounds() { return Detail::rect(0, 0, Detail::BASE_WIDTH, Detail::BASE_HEIGHT); }
+
+struct TownLayout
+{
+	static Rect header() { return Detail::rect(10, 6, 513, 58); }
+	static Point title() { return Point(Detail::x(266), Detail::y(12)); }
+	static Point goldIcon() { return Point(Detail::x(100), Detail::y(32)); }
+	static Point goldLabel() { return Point(Detail::x(147), Detail::y(50)); }
+	static Point availableLabel() { return Point(Detail::x(343), Detail::y(50)); }
+	static int goldLabelWidth() { return Detail::width(90); }
+	static int availableLabelWidth() { return Detail::width(190); }
+	static Point actionButton(int index, int count, int buttonWidth = 52)
+	{
+		const int center = count <= 1 ? Detail::x(266) : Detail::x(84 + 336 * index / (count - 1));
+		return Point(center - Detail::width(buttonWidth) / 2, Detail::y(68));
+	}
+	static int actionButtonWidth() { return Detail::width(52); }
+	static Point actionLabel(int index, int count)
+	{
+		const int center = count <= 1 ? Detail::x(266) : Detail::x(84 + 336 * index / (count - 1));
+		return Point(center, Detail::y(122));
+	}
+	static int actionLabelWidth() { return Detail::width(104); }
+};
+
+struct BattleLayout
+{
+	static Point queuePosition(int queueWidth) { return Point((DualScreen::panelWidth() - queueWidth) / 2, Detail::y(5)); }
+	static Rect queueFrame() { return Detail::rect(78, 1, 377, 57); }
+	static Rect consoleFrame() { return Detail::rect(84, 65, 365, 44); }
+	static Rect actionsFrame() { return Detail::rect(84, 328, 365, 62); }
+	static Rect consoleBounds() { return Detail::rect(88, 66, 332, 32); }
+	static Point actionButton(int index)
+	{
+		static constexpr std::array<int, 9> LEFT = {91, 142, 193, 244, 295, 346, 397, 208, 281};
+		return Point(Detail::x(LEFT.at(index)), Detail::y(334));
+	}
+	static int actionButtonWidth() { return Detail::width(44); }
+	static Point consoleButton(bool down)
+	{
+		return Point(Detail::x(424), Detail::y(down ? 84 : 66));
+	}
+	static int consoleButtonWidth() { return Detail::width(18); }
+};
+}

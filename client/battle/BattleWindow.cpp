@@ -35,6 +35,7 @@
 #include "render/IRenderHandler.h"
 #include "../widgets/Buttons.h"
 #include "../widgets/DualScreenFactionOverlay.h"
+#include "../widgets/DualScreenPanelLayout.h"
 #include "../widgets/GraphicalPrimitiveCanvas.h"
 #include "../widgets/Images.h"
 #include "../windows/CCreatureWindow.h"
@@ -80,13 +81,14 @@ BattleWindow::BattleWindow(BattleInterface & Owner)
 	const JsonNode config(JsonPath::builtin("config/widgets/BattleWindow2.json"));
 	if(DualScreen::isEnabled())
 	{
-		const int panelWidth = DualScreen::panelWidth();
-		const int panelTop = DualScreen::PAGE_HEIGHT;
-		dualScreenPanelBackground = std::make_shared<CFilledTexture>(ImagePath::builtin("DiBoxBck"), Rect(0, panelTop, panelWidth, DualScreen::panelHeight()));
-		dualScreenFactionOverlay = std::make_shared<DualScreenFactionOverlay>(Rect(0, panelTop, panelWidth, DualScreen::panelHeight()));
-		dualScreenQueueFrame = std::make_shared<TransparentFilledRectangle>(Rect(78, panelTop + 1, 377, 57), ColorRGBA(16, 10, 7, 100), ColorRGBA(128, 100, 75, 220), 2);
-		dualScreenConsoleFrame = std::make_shared<TransparentFilledRectangle>(Rect(84, panelTop + 65, 365, 44), ColorRGBA(16, 10, 7, 120), ColorRGBA(128, 100, 75, 220), 2);
-		dualScreenActionsFrame = std::make_shared<TransparentFilledRectangle>(Rect(84, panelTop + 328, 365, 62), ColorRGBA(16, 10, 7, 110), ColorRGBA(128, 100, 75, 220), 2);
+		const auto hero = owner.getBattle()->battleGetMyHero();
+		const FactionTheme theme = FactionThemeManager::resolve(hero ? hero->getFactionID() : FactionID::DEFAULT);
+		const Rect panelBounds = DualScreenPanelLayout::bounds();
+		dualScreenPanelBackground = std::make_shared<CFilledTexture>(ImagePath::builtin("DiBoxBck"), panelBounds);
+		dualScreenFactionOverlay = std::make_shared<DualScreenFactionOverlay>(panelBounds, true);
+		dualScreenQueueFrame = std::make_shared<TransparentFilledRectangle>(DualScreenPanelLayout::BattleLayout::queueFrame(), theme.palette.Panel, theme.palette.Border, 2);
+		dualScreenConsoleFrame = std::make_shared<TransparentFilledRectangle>(DualScreenPanelLayout::BattleLayout::consoleFrame(), theme.palette.Background, theme.palette.Border, 2);
+		dualScreenActionsFrame = std::make_shared<TransparentFilledRectangle>(DualScreenPanelLayout::BattleLayout::actionsFrame(), theme.palette.Panel, theme.palette.Border, 2);
 	}
 	
 	addShortcut(EShortcut::BATTLE_TOGGLE_QUICKSPELL, [this](){ this->toggleStickyQuickSpellVisibility();});
@@ -1159,27 +1161,20 @@ void BattleWindow::setupDualScreenPanel()
 		else
 			dualScreenQueueFrame->disable();
 	}
-	console->setDualScreenBounds(Rect(88, DualScreen::PAGE_HEIGHT + 66, 332, 32));
+	console->setDualScreenBounds(DualScreenPanelLayout::BattleLayout::consoleBounds());
 
-	const auto placeButton = [this](const char * name, int x, int y, int width)
+	const auto placeButton = [this](const char * name, const Point & position, int width)
 	{
 		auto button = widget<CButton>(name);
 		button->setImageWidth(width);
-		button->moveTo(Point(x, y));
+		button->moveTo(position);
 	};
 
-	const int buttonTop = DualScreen::PAGE_HEIGHT + 334;
-	placeButton("options", 91, buttonTop, 44);
-	placeButton("surrender", 142, buttonTop, 44);
-	placeButton("flee", 193, buttonTop, 44);
-	placeButton("autofight", 244, buttonTop, 44);
-	placeButton("cast", 295, buttonTop, 44);
-	placeButton("wait", 346, buttonTop, 44);
-	placeButton("defence", 397, buttonTop, 44);
-	placeButton("tacticNext", 208, buttonTop, 44);
-	placeButton("tacticEnd", 281, buttonTop, 44);
-	placeButton("consoleUp", 424, DualScreen::PAGE_HEIGHT + 66, 18);
-	placeButton("consoleDown", 424, DualScreen::PAGE_HEIGHT + 84, 18);
+	static constexpr std::array<const char *, 9> ACTION_NAMES = {"options", "surrender", "flee", "autofight", "cast", "wait", "defence", "tacticNext", "tacticEnd"};
+	for(size_t i = 0; i < ACTION_NAMES.size(); ++i)
+		placeButton(ACTION_NAMES[i], DualScreenPanelLayout::BattleLayout::actionButton(static_cast<int>(i)), DualScreenPanelLayout::BattleLayout::actionButtonWidth());
+	placeButton("consoleUp", DualScreenPanelLayout::BattleLayout::consoleButton(false), DualScreenPanelLayout::BattleLayout::consoleButtonWidth());
+	placeButton("consoleDown", DualScreenPanelLayout::BattleLayout::consoleButton(true), DualScreenPanelLayout::BattleLayout::consoleButtonWidth());
 
 	if(const auto hero = owner.getBattle()->battleGetMyHero())
 		dualScreenFactionOverlay->setFaction(hero->getFactionID());

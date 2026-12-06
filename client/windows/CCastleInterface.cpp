@@ -33,6 +33,7 @@
 #include "../widgets/CTextInput.h"
 #include "../widgets/Buttons.h"
 #include "../widgets/DualScreenFactionOverlay.h"
+#include "../widgets/DualScreenPanelLayout.h"
 #include "../widgets/GraphicalPrimitiveCanvas.h"
 #include "../widgets/TextControls.h"
 #include "../widgets/RadialMenu.h"
@@ -77,6 +78,30 @@ static bool useCompactCreatureBox()
 static bool useAvailableAmountAsCreatureLabel()
 {
 	return settings["gameTweaks"]["availableCreaturesAsDwellingLabel"].Bool();
+}
+
+namespace
+{
+class DualScreenTownActionButton final : public CButton
+{
+	FactionPalette palette;
+
+public:
+	DualScreenTownActionButton(const Point & position, const FactionPalette & palette, const std::string & label, const std::function<void()> & callback)
+		: CButton(position, AnimationPath::builtin("dualScreenTownAction"), CButton::tooltip(label), callback)
+		, palette(palette)
+	{}
+
+	void showAll(Canvas & to) override
+	{
+		CButton::showAll(to);
+		const ColorRGBA & border = isBlocked() ? palette.Background : (isPressed() ? palette.ButtonPressed : (isHighlighted() ? palette.ButtonHover : palette.ButtonNormal));
+		to.drawBorder(Rect::createAround(pos, 1), border, 1);
+		to.drawBorder(pos, palette.Primary, 1);
+		if(isHighlighted())
+			to.drawBorder(Rect(pos.topLeft() + Point(1, 1), pos.dimensions() - Point(2, 2)), palette.Highlight, 1);
+	}
+};
 }
 
 struct UpgradableSlotsResult
@@ -1800,21 +1825,28 @@ void CCastleInterface::createDualScreenPanel()
 	if(!DualScreen::isEnabled())
 		return;
 
-	const int panelWidth = DualScreen::panelWidth();
-	const int panelTop = DualScreen::PAGE_HEIGHT;
-	dualScreenPanelWidgets.push_back(std::make_shared<CFilledTexture>(ImagePath::builtin("DiBoxBck"), Rect(0, panelTop, panelWidth, DualScreen::panelHeight())));
-	dualScreenFactionOverlay = std::make_shared<DualScreenFactionOverlay>(Rect(0, panelTop, panelWidth, DualScreen::panelHeight()));
+	const Rect panelBounds = DualScreenPanelLayout::bounds();
+	dualScreenPanelWidgets.push_back(std::make_shared<CFilledTexture>(ImagePath::builtin("DiBoxBck"), panelBounds));
+	dualScreenFactionOverlay = std::make_shared<DualScreenFactionOverlay>(panelBounds, true);
 	dualScreenPanelWidgets.push_back(dualScreenFactionOverlay);
-	dualScreenPanelWidgets.push_back(std::make_shared<TransparentFilledRectangle>(Rect(10, 606, panelWidth - 20, 58), ColorRGBA(24, 14, 8, 92), ColorRGBA(128, 100, 75, 230), 2));
+	dualScreenFactionOverlay->setFaction(town->getFactionID());
+	const auto & palette = dualScreenFactionOverlay->palette();
+	dualScreenPanelWidgets.push_back(std::make_shared<TransparentFilledRectangle>(DualScreenPanelLayout::TownLayout::header(), palette.Panel, palette.Decorative, 2));
 
-	dualScreenTownLabel = std::make_shared<CLabel>(panelWidth / 2, 612, FONT_BIG, ETextAlignment::CENTER, Colors::YELLOW, "", 420);
+	const Point titlePosition = DualScreenPanelLayout::TownLayout::title();
+	dualScreenTownLabel = std::make_shared<CLabel>(titlePosition.x, titlePosition.y, FONT_BIG, ETextAlignment::CENTER, palette.Accent, "", DualScreenPanelLayout::Detail::width(420));
 	dualScreenPanelWidgets.push_back(dualScreenTownLabel);
 
-	auto goldIcon = std::make_shared<CAnimImage>(AnimationPath::builtin("RESOURCE"), GameResID(EGameResID::GOLD).getNum(), 0, 100, 632);
+	const Point goldIconPosition = DualScreenPanelLayout::TownLayout::goldIcon();
+	auto goldIcon = std::make_shared<CAnimImage>(AnimationPath::builtin("RESOURCE"), GameResID(EGameResID::GOLD).getNum(), 0, goldIconPosition.x, goldIconPosition.y);
 	dualScreenPanelWidgets.push_back(goldIcon);
-	dualScreenGoldLabel = std::make_shared<CLabel>(147, 650, FONT_MEDIUM, ETextAlignment::CENTER, Colors::WHITE, "", 90);
+	const Point goldLabelPosition = DualScreenPanelLayout::TownLayout::goldLabel();
+	dualScreenGoldLabel = std::make_shared<CLabel>(goldLabelPosition.x, goldLabelPosition.y, FONT_MEDIUM, ETextAlignment::CENTER, Colors::WHITE, "", DualScreenPanelLayout::TownLayout::goldLabelWidth());
+	dualScreenGoldLabel->setColor(dualScreenFactionOverlay->palette().TextSecondary);
 	dualScreenPanelWidgets.push_back(dualScreenGoldLabel);
-	dualScreenAvailableLabel = std::make_shared<CLabel>(343, 650, FONT_MEDIUM, ETextAlignment::CENTER, Colors::WHITE, "", 190);
+	const Point availableLabelPosition = DualScreenPanelLayout::TownLayout::availableLabel();
+	dualScreenAvailableLabel = std::make_shared<CLabel>(availableLabelPosition.x, availableLabelPosition.y, FONT_MEDIUM, ETextAlignment::CENTER, Colors::WHITE, "", DualScreenPanelLayout::TownLayout::availableLabelWidth());
+	dualScreenAvailableLabel->setColor(dualScreenFactionOverlay->palette().TextSecondary);
 	dualScreenPanelWidgets.push_back(dualScreenAvailableLabel);
 
 	const auto buildingLabel = [this](BuildingID building, const std::string & fallback)
@@ -1824,15 +1856,14 @@ void CCastleInterface::createDualScreenPanel()
 	};
 	auto addTile = [this](int column, int columns, const std::string & label, const AnimationPath & iconPath, size_t iconFrame, const std::function<void()> & callback, bool enabled)
 	{
-		const int centerX = 84 + 336 * column / (columns - 1);
-		const int buttonWidth = 52;
-		const int buttonY = 668;
-		auto button = std::make_shared<CButton>(Point(centerX - buttonWidth / 2, buttonY), AnimationPath::builtin("dualScreenTownAction"), CButton::tooltip(label), callback);
+		const Point buttonPosition = DualScreenPanelLayout::TownLayout::actionButton(column, columns);
+		auto button = std::make_shared<DualScreenTownActionButton>(buttonPosition, dualScreenFactionOverlay->palette(), label, callback);
 		button->setOverlay(std::make_shared<CAnimImage>(iconPath, iconFrame));
 		button->block(!enabled);
 		dualScreenPanelWidgets.push_back(button);
 
-		auto text = std::make_shared<CLabel>(centerX, 722, FONT_SMALL, ETextAlignment::CENTER, Colors::WHITE, label, 104);
+		const Point labelPosition = DualScreenPanelLayout::TownLayout::actionLabel(column, columns);
+		auto text = std::make_shared<CLabel>(labelPosition.x, labelPosition.y, FONT_SMALL, ETextAlignment::CENTER, dualScreenFactionOverlay->palette().TextSecondary, label, DualScreenPanelLayout::TownLayout::actionLabelWidth());
 		dualScreenPanelWidgets.push_back(text);
 	};
 
@@ -1864,7 +1895,12 @@ void CCastleInterface::updateDualScreenPanelStatus()
 		return;
 
 	if(dualScreenFactionOverlay)
+	{
 		dualScreenFactionOverlay->setFaction(town->getFactionID());
+		dualScreenTownLabel->setColor(dualScreenFactionOverlay->palette().Accent);
+		dualScreenGoldLabel->setColor(dualScreenFactionOverlay->palette().TextSecondary);
+		dualScreenAvailableLabel->setColor(dualScreenFactionOverlay->palette().TextSecondary);
+	}
 	dualScreenTownLabel->setText(GAME->translator().translate(town->getNameTextID()));
 	const auto townIncome = town->dailyIncome();
 	dualScreenGoldLabel->setText(std::to_string(townIncome[EGameResID::GOLD]));

@@ -343,6 +343,8 @@ set(vcmiclientcommon_HEADERS
 	widgets/CExchangeController.h
 	widgets/CGarrisonInt.h
 	widgets/CreatureCostBox.h
+	widgets/FactionThemeManager.h
+	widgets/DualScreenPanelLayout.h
 	widgets/ComboBox.h
 	widgets/ControllerPrompt.h
 	widgets/ControllerActionButton.h

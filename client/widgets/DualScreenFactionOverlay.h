@@ -13,6 +13,7 @@
 #include "render/Canvas.h"
 #include "render/IImage.h"
 #include "render/IRenderHandler.h"
+#include "FactionThemeManager.h"
 
 #include "../../lib/constants/EntityIdentifiers.h"
 #include "../../lib/filesystem/ResourcePath.h"
@@ -22,6 +23,8 @@ class DualScreenFactionOverlay : public CIntObject
 {
 	std::shared_ptr<IImage> texture;
 	std::string textureName;
+	FactionTheme theme = FactionThemeManager::resolve(FactionID::DEFAULT);
+	bool showFactionBorder;
 
 	void setTexture(const ImagePath & imagePath)
 	{
@@ -36,28 +39,10 @@ class DualScreenFactionOverlay : public CIntObject
 		redraw();
 	}
 
-	static std::string backgroundColorForFaction(const FactionID & faction)
-	{
-		if(faction == FactionID::CASTLE)
-			return "blue";
-		if(faction == FactionID::RAMPART || faction == FactionID::FORTRESS)
-			return "green";
-		if(faction == FactionID::TOWER || faction == FactionID::CONFLUX)
-			return "teal";
-		if(faction == FactionID::INFERNO)
-			return "red";
-		if(faction == FactionID::NECROPOLIS)
-			return "purple";
-		if(faction == FactionID::DUNGEON)
-			return "pink";
-		if(faction == FactionID::STRONGHOLD)
-			return "orange";
-		return {};
-	}
-
 public:
-	explicit DualScreenFactionOverlay(const Rect & position)
+	explicit DualScreenFactionOverlay(const Rect & position, bool showFactionBorder = false)
 		: CIntObject(0, position.topLeft())
+		, showFactionBorder(showFactionBorder)
 	{
 		pos.w = position.w;
 		pos.h = position.h;
@@ -65,20 +50,23 @@ public:
 
 	void setFaction(const FactionID & faction)
 	{
-		const auto color = backgroundColorForFaction(faction);
-		setTexture(color.empty()
+		theme = FactionThemeManager::resolve(faction);
+		setTexture(theme.textureColor[0] == '\0'
 			? ImagePath()
-			: ImagePath::builtin("DialogBoxBackground_" + color + ".bmp"));
+			: ImagePath::builtin(std::string("DialogBoxBackground_") + theme.textureColor + ".bmp"));
 	}
+
+	const FactionPalette & palette() const { return theme.palette; }
 
 	void showAll(Canvas & to) override
 	{
-		if(!texture || texture->width() <= 0 || texture->height() <= 0)
-			return;
-
 		CanvasClipRectGuard guard(to, pos);
-		for(int y = pos.top(); y < pos.bottom(); y += texture->height())
-			for(int x = pos.left(); x < pos.right(); x += texture->width())
-				to.draw(texture, Point(x, y));
+		if(texture && texture->width() > 0 && texture->height() > 0)
+			for(int y = pos.top(); y < pos.bottom(); y += texture->height())
+				for(int x = pos.left(); x < pos.right(); x += texture->width())
+					to.draw(texture, Point(x, y));
+
+		if(showFactionBorder)
+			to.drawBorder(pos, theme.palette.Border, 2);
 	}
 };
