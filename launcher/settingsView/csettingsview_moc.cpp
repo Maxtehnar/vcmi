@@ -347,6 +347,7 @@ void CSettingsView::loadToggleButtonSettings()
 	setCheckbuttonState(ui->buttonDualScreenEnabled, dualScreenEnabled);
 	setCheckbuttonState(ui->buttonGpuCanvas, gpuCanvasEnabled);
 #endif
+	setCheckbuttonState(ui->buttonAsyncUpscaling, settings["video"]["asyncUpscaling"].Bool());
 
 	setCheckbuttonState(ui->buttonSaveBeforeVisit, settings["general"]["saveBeforeVisit"].Bool());
 
@@ -1135,4 +1136,11 @@ void CSettingsView::on_buttonGpuCanvas_toggled(bool checked)
 #else
 	Q_UNUSED(checked);
 #endif
+}
+
+void CSettingsView::on_buttonAsyncUpscaling_toggled(bool checked)
+{
+	Settings node = settings.write["video"]["asyncUpscaling"];
+	node->Bool() = checked;
+	updateCheckbuttonText(ui->buttonAsyncUpscaling);
 }

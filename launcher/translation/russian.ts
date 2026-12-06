@@ -793,6 +793,11 @@ Do you want to turn off this check and try again? You can turn it back on at any
     </message>
     <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1670"/>
+        <source>Asynchronous image upscaling</source>
+        <translation>Асинхронное увеличение изображений</translation>
+    </message>
+    <message>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1670"/>
         <source>Changes apply the next time you start the game.</source>
         <translation>Настройки применятся при следующем запуске игры.</translation>
     </message>
