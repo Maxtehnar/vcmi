@@ -43,8 +43,8 @@ enum MouseAction : int
 void pushMouseEvent(int action, float normalizedX, float normalizedY)
 {
 	// the second display shows the first page of the canvas (map, battles and all the windows)
-	const float x = std::clamp(normalizedX, 0.f, 1.f) * DualScreen::PAGE_WIDTH;
-	const float y = std::clamp(normalizedY, 0.f, 1.f) * DualScreen::PAGE_HEIGHT;
+	const float x = std::clamp(normalizedX, 0.f, 1.f) * (DualScreen::PAGE_WIDTH - 1);
+	const float y = std::clamp(normalizedY, 0.f, 1.f) * (DualScreen::PAGE_HEIGHT - 1);
 
 	SDL_Event event;
 	SDL_zero(event);

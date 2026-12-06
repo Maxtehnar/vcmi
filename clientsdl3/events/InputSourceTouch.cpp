@@ -34,6 +34,8 @@
 #include <SDL3/SDL_touch.h>
 #include "render/DualScreen.h"
 
+#include <algorithm>
+
 namespace
 {
 /// Area (in canvas units) that the normalized coordinates of a touch on the main window cover.
@@ -361,7 +363,10 @@ Point InputSourceTouch::convertTouchToMouse(const SDL_TouchFingerEvent & tfinger
 
 Point InputSourceTouch::convertTouchToMouse(float x, float y)
 {
-	Point result(x * inputAreaSize().x, y * inputAreaSize().y);
+	const Point area = inputAreaSize();
+	Point result(
+		std::clamp(x, 0.f, 1.f) * std::max(area.x - 1, 0),
+		std::clamp(y, 0.f, 1.f) * std::max(area.y - 1, 0));
 
 	// the panel starts on the second page of the canvas
 	if(DualScreen::isEnabled())
