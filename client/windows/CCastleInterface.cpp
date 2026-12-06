@@ -1822,7 +1822,7 @@ void CCastleInterface::createDualScreenPanel()
 		const auto found = town->getTown()->buildings.find(building);
 		return found == town->getTown()->buildings.end() ? fallback : found->second->getNameTranslated();
 	};
-	auto addTile = [this, panelWidth](int column, int columns, const std::string & label, const AnimationPath & iconPath, size_t iconFrame, const std::function<void()> & callback, bool enabled)
+	auto addTile = [this](int column, int columns, const std::string & label, const AnimationPath & iconPath, size_t iconFrame, const std::function<void()> & callback, bool enabled)
 	{
 		const int centerX = 84 + 336 * column / (columns - 1);
 		const int buttonWidth = 52;
