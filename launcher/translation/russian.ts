@@ -777,6 +777,26 @@ Do you want to turn off this check and try again? You can turn it back on at any
         <translation>Вкл.</translation>
     </message>
     <message>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1629"/>
+        <source>RG DS dual-screen tweaks</source>
+        <translation>Настройки двух экранов RG DS</translation>
+    </message>
+    <message>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1636"/>
+        <source>Use both screens</source>
+        <translation>Использовать оба экрана</translation>
+    </message>
+    <message>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1653"/>
+        <source>Experimental GPU canvas</source>
+        <translation>Экспериментальный GPU-режим</translation>
+    </message>
+    <message>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1670"/>
+        <source>Changes apply the next time you start the game.</source>
+        <translation>Настройки применятся при следующем запуске игры.</translation>
+    </message>
+    <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1391"/>
         <source>Neutral AI in battles</source>
         <translation>Нейтральный ИИ в битвах</translation>

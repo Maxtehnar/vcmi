@@ -24,6 +24,11 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 
+#ifdef VCMI_ANDROID
+#include <QAndroidJniObject>
+#include <QtAndroid>
+#endif
+
 #include "../../lib/CConfigHandler.h"
 
 #if !defined(VCMI_MOBILE) || defined(VCMI_SDL3)
@@ -227,6 +232,15 @@ void CSettingsView::loadSettings()
 	ui->buttonIgnoreMuteSwitch->hide();
 #endif
 
+#ifndef VCMI_ANDROID
+	ui->labelDualScreenTweaks->hide();
+	ui->labelDualScreenEnabled->hide();
+	ui->buttonDualScreenEnabled->hide();
+	ui->labelGpuCanvas->hide();
+	ui->buttonGpuCanvas->hide();
+	ui->labelDualScreenRestartHint->hide();
+#endif
+
 #ifndef ENABLE_DISCORD
 	ui->labelDiscordRichPresence->hide();
 	ui->buttonEnableDiscordRichPresence->hide();
@@ -325,6 +339,14 @@ void CSettingsView::loadToggleButtonSettings()
 	setCheckbuttonState(ui->buttonIgnoreMuteSwitch, settings["general"]["ignoreMuteSwitch"].Bool());
 
 	setCheckbuttonState(ui->buttonEnableDiscordRichPresence, settings["general"]["enableDiscordRichPresence"].Bool());
+
+#ifdef VCMI_ANDROID
+	const QAndroidJniObject activity = QtAndroid::androidActivity();
+	const bool dualScreenEnabled = activity.callMethod<jboolean>("isDualScreenPreferenceEnabled", "()Z") == JNI_TRUE;
+	const bool gpuCanvasEnabled = activity.callMethod<jboolean>("isGpuCanvasPreferenceEnabled", "()Z") == JNI_TRUE;
+	setCheckbuttonState(ui->buttonDualScreenEnabled, dualScreenEnabled);
+	setCheckbuttonState(ui->buttonGpuCanvas, gpuCanvasEnabled);
+#endif
 
 	setCheckbuttonState(ui->buttonSaveBeforeVisit, settings["general"]["saveBeforeVisit"].Bool());
 
@@ -1093,4 +1115,24 @@ void CSettingsView::on_buttonEnableDiscordRichPresence_toggled(bool checked)
 	Settings node = settings.write["general"]["enableDiscordRichPresence"];
 	node->Bool() = checked;
 	updateCheckbuttonText(ui->buttonEnableDiscordRichPresence);
+}
+
+void CSettingsView::on_buttonDualScreenEnabled_toggled(bool checked)
+{
+#ifdef VCMI_ANDROID
+	QtAndroid::androidActivity().callMethod<void>("setDualScreenPreferenceEnabled", "(Z)V", checked);
+	updateCheckbuttonText(ui->buttonDualScreenEnabled);
+#else
+	Q_UNUSED(checked);
+#endif
+}
+
+void CSettingsView::on_buttonGpuCanvas_toggled(bool checked)
+{
+#ifdef VCMI_ANDROID
+	QtAndroid::androidActivity().callMethod<void>("setGpuCanvasPreferenceEnabled", "(Z)V", checked);
+	updateCheckbuttonText(ui->buttonGpuCanvas);
+#else
+	Q_UNUSED(checked);
+#endif
 }

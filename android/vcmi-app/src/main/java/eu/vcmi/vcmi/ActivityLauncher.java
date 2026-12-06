@@ -173,6 +173,40 @@ public class ActivityLauncher extends org.qtproject.qt5.android.bindings.QtActiv
         startActivity(new Intent(ActivityLauncher.this, VcmiSDLActivity.class));
     }
 
+    public boolean isDualScreenPreferenceEnabled()
+    {
+        final File dir = getExternalFilesDir(null);
+        return getSharedPreferences(DualScreenBridge.PREFERENCES_NAME, MODE_PRIVATE)
+            .getBoolean(DualScreenBridge.PREFERENCE_DUAL_SCREEN_ENABLED, true)
+            && (dir == null || !new File(dir, "dualscreen.off").exists());
+    }
+
+    public void setDualScreenPreferenceEnabled(final boolean enabled)
+    {
+        getSharedPreferences(DualScreenBridge.PREFERENCES_NAME, MODE_PRIVATE).edit()
+            .putBoolean(DualScreenBridge.PREFERENCE_DUAL_SCREEN_ENABLED, enabled).apply();
+        final File dir = getExternalFilesDir(null);
+        if (enabled && dir != null)
+            new File(dir, "dualscreen.off").delete();
+    }
+
+    public boolean isGpuCanvasPreferenceEnabled()
+    {
+        final File dir = getExternalFilesDir(null);
+        return getSharedPreferences(DualScreenBridge.PREFERENCES_NAME, MODE_PRIVATE)
+            .getBoolean(DualScreenBridge.PREFERENCE_GPU_CANVAS_ENABLED, false)
+            || (dir != null && new File(dir, "dualscreen.gpu.on").exists());
+    }
+
+    public void setGpuCanvasPreferenceEnabled(final boolean enabled)
+    {
+        getSharedPreferences(DualScreenBridge.PREFERENCES_NAME, MODE_PRIVATE).edit()
+            .putBoolean(DualScreenBridge.PREFERENCE_GPU_CANVAS_ENABLED, enabled).apply();
+        final File dir = getExternalFilesDir(null);
+        if (!enabled && dir != null)
+            new File(dir, "dualscreen.gpu.on").delete();
+    }
+
     public void openMapEditor()
     {
         startActivity(new Intent(ActivityLauncher.this, ActivityMapEditor.class));

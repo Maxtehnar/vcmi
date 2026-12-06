@@ -39,6 +39,9 @@ public final class DualScreenBridge
     // Create this empty file beside dualscreen.off to A/B test the GPU canvas path.
     // Default (file absent) is the software renderer for stability.
     private static final String GPU_MARKER = "dualscreen.gpu.on";
+    static final String PREFERENCES_NAME = "vcmi_dual_screen";
+    static final String PREFERENCE_DUAL_SCREEN_ENABLED = "dual_screen_enabled";
+    static final String PREFERENCE_GPU_CANVAS_ENABLED = "gpu_canvas_enabled";
 
     // native action codes, keep in sync with DualScreenJni.cpp
     private static final int MOTION = 0;
@@ -88,16 +91,20 @@ public final class DualScreenBridge
         try
         {
             final File dir = activity.getExternalFilesDir(null);
-            if (dir != null && new File(dir, DISABLE_MARKER).exists())
+            final boolean dualScreenAllowed = activity.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+                    .getBoolean(PREFERENCE_DUAL_SCREEN_ENABLED, true);
+            if (!dualScreenAllowed || (dir != null && new File(dir, DISABLE_MARKER).exists()))
             {
-                Log.i(DualScreenBridge.class, "dual screen disabled by " + DISABLE_MARKER);
+                Log.i(DualScreenBridge.class, "dual screen disabled in launcher settings or by " + DISABLE_MARKER);
                 DualScreenDiagnostics.start(activity, false);
                 nativeSetGpuCanvasEnabled(false);
                 nativeSetEnabled(false);
                 return;
             }
 
-            final boolean gpuCanvas = dir != null && new File(dir, GPU_MARKER).exists();
+            final boolean gpuCanvas = activity.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+                    .getBoolean(PREFERENCE_GPU_CANVAS_ENABLED, false)
+                    || (dir != null && new File(dir, GPU_MARKER).exists());
             nativeSetGpuCanvasEnabled(gpuCanvas);
             Log.i(DualScreenBridge.class, "dual screen GPU canvas experiment: " + (gpuCanvas ? "enabled" : "disabled (software renderer)"));
 

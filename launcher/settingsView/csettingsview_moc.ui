@@ -1623,6 +1623,54 @@ Fullscreen Exclusive Mode - the game will cover the entirety of your screen and 
          </property>
         </widget>
        </item>
+       <item row="70" column="0" colspan="6">
+        <widget class="QLabel" name="labelDualScreenTweaks">
+         <property name="text">
+          <string>RG DS dual-screen tweaks</string>
+         </property>
+        </widget>
+       </item>
+       <item row="71" column="0">
+        <widget class="QLabel" name="labelDualScreenEnabled">
+         <property name="text">
+          <string>Use both screens</string>
+         </property>
+        </widget>
+       </item>
+       <item row="71" column="1">
+        <widget class="QToolButton" name="buttonDualScreenEnabled">
+         <property name="text">
+          <string>Off</string>
+         </property>
+         <property name="checkable">
+          <bool>true</bool>
+         </property>
+        </widget>
+       </item>
+       <item row="72" column="0">
+        <widget class="QLabel" name="labelGpuCanvas">
+         <property name="text">
+          <string>Experimental GPU canvas</string>
+         </property>
+        </widget>
+       </item>
+       <item row="72" column="1">
+        <widget class="QToolButton" name="buttonGpuCanvas">
+         <property name="text">
+          <string>Off</string>
+         </property>
+         <property name="checkable">
+          <bool>true</bool>
+         </property>
+        </widget>
+       </item>
+       <item row="73" column="0" colspan="6">
+        <widget class="QLabel" name="labelDualScreenRestartHint">
+         <property name="text">
+          <string>Changes apply the next time you start the game.</string>
+         </property>
+        </widget>
+       </item>
       </layout>
      </widget>
     </widget>

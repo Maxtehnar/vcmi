@@ -1827,8 +1827,7 @@ void CCastleInterface::createDualScreenPanel()
 		const int centerX = 84 + 336 * column / (columns - 1);
 		const int buttonWidth = 52;
 		const int buttonY = 668;
-		auto button = std::make_shared<CButton>(Point(centerX - buttonWidth / 2, buttonY), AnimationPath::builtin("castleInterfaceQuickAccess"), CButton::tooltip(label), callback);
-		button->setImageWidth(buttonWidth);
+		auto button = std::make_shared<CButton>(Point(centerX - buttonWidth / 2, buttonY), AnimationPath::builtin("dualScreenTownAction"), CButton::tooltip(label), callback);
 		button->setOverlay(std::make_shared<CAnimImage>(iconPath, iconFrame));
 		button->block(!enabled);
 		dualScreenPanelWidgets.push_back(button);

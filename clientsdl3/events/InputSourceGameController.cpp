@@ -324,11 +324,13 @@ void InputSourceGameController::doCursorMove(int deltaX, int deltaY)
 	const Point screenSize = ENGINE->screenDimensions();
 	const Point & cursorPosition = ENGINE->getCursorPosition();
 	int scalingFactor = ENGINE->screenHandler().getScalingFactor();
-	const int maxY = DualScreen::isEnabled() ? DualScreen::PAGE_HEIGHT + DualScreen::panelHeight() : screenSize.y;
+	const int maxY = DualScreen::isEnabled()
+		? DualScreen::PAGE_HEIGHT + DualScreen::panelHeight() - 1
+		: screenSize.y - 1;
 	int newY = std::min(std::max(cursorPosition.y + deltaY, 0), maxY);
 	const int maxX = DualScreen::isEnabled()
-		? (newY >= DualScreen::PAGE_HEIGHT ? DualScreen::panelWidth() : DualScreen::PAGE_WIDTH)
-		: screenSize.x;
+		? (newY >= DualScreen::PAGE_HEIGHT ? DualScreen::panelWidth() - 1 : DualScreen::PAGE_WIDTH - 1)
+		: screenSize.x - 1;
 	int newX = std::min(std::max(cursorPosition.x + deltaX, 0), maxX);
 	Point targetPosition{newX, newY};
 	ENGINE->input().setCursorPosition(targetPosition);
