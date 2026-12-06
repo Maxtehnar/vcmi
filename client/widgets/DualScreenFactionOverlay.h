@@ -9,37 +9,36 @@
 #pragma once
 
 #include "../gui/CIntObject.h"
+#include "../GameEngine.h"
 #include "render/Canvas.h"
+#include "render/IImage.h"
+#include "render/IRenderHandler.h"
 
-#include "../../lib/Color.h"
 #include "../../lib/constants/EntityIdentifiers.h"
+#include "../../lib/entities/faction/CFaction.h"
+#include "../../lib/entities/faction/CTown.h"
 
-/// Adds a restrained faction tint to the brown dual-screen panel texture.
+/// Replaces the brown dual-screen panel fill with the selected faction's town background.
 class DualScreenFactionOverlay : public CIntObject
 {
-	ColorRGBA tint;
+	std::shared_ptr<IImage> texture;
+	std::string textureName;
 
-	static ColorRGBA colorForFaction(const FactionID & faction)
+	void setTexture(const ImagePath & imagePath)
 	{
-		if(faction == FactionID::CASTLE)
-			return ColorRGBA(42, 87, 164, 58);
-		if(faction == FactionID::RAMPART)
-			return ColorRGBA(49, 112, 52, 58);
-		if(faction == FactionID::TOWER)
-			return ColorRGBA(55, 116, 161, 58);
-		if(faction == FactionID::INFERNO)
-			return ColorRGBA(176, 33, 25, 72);
-		if(faction == FactionID::NECROPOLIS)
-			return ColorRGBA(28, 31, 40, 100);
-		if(faction == FactionID::DUNGEON)
-			return ColorRGBA(104, 49, 139, 62);
-		if(faction == FactionID::STRONGHOLD)
-			return ColorRGBA(150, 84, 30, 62);
-		if(faction == FactionID::FORTRESS)
-			return ColorRGBA(75, 96, 38, 62);
-		if(faction == FactionID::CONFLUX)
-			return ColorRGBA(25, 123, 123, 62);
-		return ColorRGBA(0, 0, 0, 0);
+		const auto newTextureName = imagePath.getOriginalName();
+		if(newTextureName == textureName)
+			return;
+
+		textureName = newTextureName;
+		texture.reset();
+		if(!imagePath.empty())
+		{
+			texture = ENGINE->renderHandler().loadImage(imagePath, EImageBlitMode::OPAQUE);
+			if(texture)
+				texture->scaleTo(Point(pos.w, pos.h), EScalingAlgorithm::BILINEAR);
+		}
+		redraw();
 	}
 
 public:
@@ -52,18 +51,19 @@ public:
 
 	void setFaction(const FactionID & faction)
 	{
-		tint = colorForFaction(faction);
-		redraw();
+		const auto * factionDefinition = faction.toFaction();
+		if(!factionDefinition || !factionDefinition->hasTown())
+		{
+			setTexture(ImagePath());
+			return;
+		}
+
+		setTexture(factionDefinition->getTown()->clientInfo.townBackground);
 	}
 
 	void showAll(Canvas & to) override
 	{
-		if(tint.a == 0)
-			return;
-
-		to.drawColorBlended(pos, tint);
-		const ColorRGBA accent(tint.r, tint.g, tint.b, 170);
-		to.drawColorBlended(Rect(pos.x, pos.y, pos.w, 3), accent);
-		to.drawColorBlended(Rect(pos.x, pos.bottom() - 3, pos.w, 3), accent);
+		if(texture)
+			to.draw(texture, pos.topLeft());
 	}
 };
