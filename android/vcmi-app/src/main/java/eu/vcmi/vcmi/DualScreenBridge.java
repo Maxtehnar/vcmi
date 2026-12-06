@@ -270,7 +270,10 @@ public final class DualScreenBridge
         {
             super.onCreate(savedInstanceState);
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
-                | WindowManager.LayoutParams.FLAG_FULLSCREEN);
+                | WindowManager.LayoutParams.FLAG_FULLSCREEN
+                // Keep Android's input focus on the SDL activity so controller events
+                // continue reaching the game while the secondary display is touched.
+                | WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
 
             final SurfaceView view = new SurfaceView(getContext());
             view.getHolder().addCallback(new SurfaceHolder.Callback()
