@@ -20,7 +20,7 @@
 #include "gui/EventDispatcher.h"
 #include "gui/ShortcutHandler.h"
 #include "../render/IScreenHandler.h"
-#include "../render/DualScreen.h"
+#include "render/DualScreen.h"
 
 #include "lib/CConfigHandler.h"
 
