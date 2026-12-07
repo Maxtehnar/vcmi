@@ -18,6 +18,7 @@
 #include "IImage.h"
 #include "CMT.h"
 #include "SDL_Extensions.h"
+#include "render/DualScreen.h"
 
 #include <SDL3/SDL_render.h>
 #include <SDL3/SDL_events.h>
@@ -34,10 +35,25 @@ void CursorSoftware::render()
 	Point renderPos = pos - pivot;
 
 	SDL_FRect destRect;
-	destRect.x = renderPos.x;
-	destRect.y = renderPos.y;
-	destRect.w = cursorSurface->w;
-	destRect.h = cursorSurface->h;
+	if(DualScreen::isEnabled() && !ENGINE->screenHandler().isGpuRenderingEnabled())
+	{
+		// The upper page is copied from the software canvas separately, with the cursor
+		// baked into that copy. The SDL window displays only the scaled lower page.
+		if(pos.y < DualScreen::PAGE_HEIGHT)
+			return;
+
+		destRect.x = renderPos.x * DualScreen::PANEL_SCALE;
+		destRect.y = (renderPos.y - DualScreen::PAGE_HEIGHT) * DualScreen::PANEL_SCALE;
+		destRect.w = cursorSurface->w * DualScreen::PANEL_SCALE;
+		destRect.h = cursorSurface->h * DualScreen::PANEL_SCALE;
+	}
+	else
+	{
+		destRect.x = renderPos.x;
+		destRect.y = renderPos.y;
+		destRect.w = cursorSurface->w;
+		destRect.h = cursorSurface->h;
+	}
 
 	SDL_RenderTexture(GpuResources::get().renderer(), cursorTexture, nullptr, &destRect);
 }

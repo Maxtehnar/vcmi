@@ -60,6 +60,8 @@ class ScreenHandler final : public IScreenHandler
 	SDL_Texture * screenTarget = nullptr;
 	/// dual screen only: the whole tall frame is composed here before it is split between the two displays
 	SDL_Texture * composeTarget = nullptr;
+	/// Software dual-screen page copies with the game cursor composed into the correct display.
+	SDL_Surface * dualScreenUpperPage = nullptr;
 
 	/// Render targets composited under screenTexture, in GpuRenderLayer order
 	std::array<SDL_Texture *, static_cast<size_t>(GpuRenderLayer::COUNT)> layerTextures = {};

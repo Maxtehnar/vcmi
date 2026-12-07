@@ -14,6 +14,7 @@
 #include "../../lib/filesystem/ResourcePath.h"
 #include "../../lib/gameState/InfoAboutArmy.h"
 #include "../../lib/networkPacks/Component.h"
+#include "../../lib/constants/EntityIdentifiers.h"
 
 class CGHeroInstance;
 class CGTownInstance;
@@ -52,7 +53,8 @@ private:
 		void show(Canvas & to) override;
 
 	protected:
-		std::shared_ptr<CPicture> background;
+		static std::shared_ptr<CIntObject> createBackground(const ImagePath & original, const Point & position = Point(), const FactionID & faction = FactionID::DEFAULT);
+		std::shared_ptr<CIntObject> background;
 		std::list<std::shared_ptr<CIntObject>> forceRefresh;
 
 		CVisibleInfo();

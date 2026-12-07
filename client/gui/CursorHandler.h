@@ -182,5 +182,6 @@ public:
 	void cursorMove(const int & x, const int & y);
 
 	Cursor::ShowType getShowType() const;
+	bool isVisible() const { return showing; }
 	void changeCursor(Cursor::ShowType showType);
 };

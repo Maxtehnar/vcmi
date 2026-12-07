@@ -53,6 +53,25 @@
 
 namespace
 {
+bool copyDualScreenPageWithCursor(SDL_Surface * source, SDL_Surface * destination, const SDL_Rect & sourceRect, int cursorPageOffsetY)
+{
+	SDL_Rect destinationRect{0, 0, sourceRect.w, sourceRect.h};
+	if(!SDL_BlitSurface(source, &sourceRect, destination, &destinationRect))
+		return false;
+
+	if(!ENGINE->cursor().isVisible() || ENGINE->cursor().getShowType() != Cursor::ShowType::SOFTWARE)
+		return true;
+
+	const auto cursorImage = ENGINE->cursor().getCurrentImage();
+	if(!cursorImage)
+		return true;
+
+	const Point cursor = ENGINE->getCursorPosition() - Point(0, cursorPageOffsetY) - ENGINE->cursor().getPivotOffset();
+	Canvas cursorCanvas = Canvas::createFromSurface(destination, CanvasScalingPolicy::IGNORE);
+	cursorCanvas.draw(cursorImage, cursor);
+	return true;
+}
+
 /// Low-overhead rolling timings for the expensive dual-display presentation path.
 /// The counters are only touched by the render thread and emit one log line every 5 seconds.
 void recordDualScreenTiming(double composeMs, double readbackMs, double conversionMs, double copyMs, bool secondaryUpdated)
@@ -605,6 +624,12 @@ void ScreenHandler::initializeScreenBuffers()
 	}
 	//No blending for screen itself. Required for proper cursor rendering.
 	SDL_SetSurfaceBlendMode(screen, SDL_BLENDMODE_NONE);
+	if(DualScreen::isEnabled())
+	{
+		dualScreenUpperPage = SDL_CreateSurface(DualScreen::PAGE_WIDTH, DualScreen::PAGE_HEIGHT, SDL_PIXELFORMAT_ARGB8888);
+		if(!dualScreenUpperPage)
+			logGlobal->error("Unable to allocate dual-screen cursor composition pages: %s", SDL_GetError());
+	}
 
 	// In dual-screen mode the upper page is sent to the secondary Surface; the SDL window
 	// only needs a texture for the lower control-panel page.
@@ -823,6 +848,11 @@ std::string ScreenHandler::getPreferredRenderingDriver() const
 
 void ScreenHandler::destroyScreenBuffers()
 {
+	if(dualScreenUpperPage)
+	{
+		SDL_DestroySurface(dualScreenUpperPage);
+		dualScreenUpperPage = nullptr;
+	}
 	if(nullptr != screen)
 	{
 		SDL_DestroySurface(screen);
@@ -1089,6 +1119,9 @@ int ScreenHandler::maxOffscreenCanvasSize() const
 
 void ScreenHandler::updateScreenTexture()
 {
+	if(DualScreen::isEnabled() && ENGINE->cursor().getShowType() != Cursor::ShowType::SOFTWARE)
+		ENGINE->cursor().changeCursor(Cursor::ShowType::SOFTWARE);
+
     if(screen != nullptr && getRenderResolution() != buffersRenderResolution)
     {
         ENGINE->onScreenResize(true, true);
@@ -1266,8 +1299,6 @@ void ScreenHandler::presentScreenTexture()
 	if(DualScreen::isEnabled())
 	{
 		presentDualScreen();
-		// In dual-screen mode the cursor must be composed before the canvas is split, so it
-		// appears on whichever physical screen currently contains its canvas position.
 		if(composeTarget == nullptr)
 			ENGINE->cursor().render();
 	}
@@ -1424,7 +1455,16 @@ void ScreenHandler::presentDualScreen() const
 	{
 		DualScreen::setDiagnosticStage(DualScreen::DiagnosticStage::SecondaryEnqueue);
 		const auto copyStart = std::chrono::steady_clock::now();
-		DualScreen::presentSecondaryPage(screen->pixels, DualScreen::PAGE_WIDTH, DualScreen::PAGE_HEIGHT, screen->pitch, DualScreen::PixelOrder::ARGB8888);
+		SDL_Surface * upperPage = screen;
+		const Point cursorPosition = ENGINE->getCursorPosition();
+		if(dualScreenUpperPage && ENGINE->cursor().isVisible()
+			&& cursorPosition.y >= 0 && cursorPosition.y < DualScreen::PAGE_HEIGHT)
+		{
+			const SDL_Rect firstPage{0, 0, DualScreen::PAGE_WIDTH, DualScreen::PAGE_HEIGHT};
+			if(copyDualScreenPageWithCursor(screen, dualScreenUpperPage, firstPage, 0))
+				upperPage = dualScreenUpperPage;
+		}
+		DualScreen::presentSecondaryPage(upperPage->pixels, DualScreen::PAGE_WIDTH, DualScreen::PAGE_HEIGHT, upperPage->pitch, DualScreen::PixelOrder::ARGB8888);
 		copyMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - copyStart).count();
 	}
 

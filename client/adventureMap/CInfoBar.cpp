@@ -19,6 +19,8 @@
 #include "../windows/CMessage.h"
 #include "../widgets/TextControls.h"
 #include "../widgets/MiscWidgets.h"
+#include "../widgets/DualScreenFactionOverlay.h"
+#include "../widgets/FactionThemeManager.h"
 #include "../windows/InfoWindows.h"
 #include "../CPlayerInterface.h"
 #include "../PlayerLocalState.h"
@@ -44,6 +46,29 @@ CInfoBar::CVisibleInfo::CVisibleInfo()
 {
 }
 
+std::shared_ptr<CIntObject> CInfoBar::CVisibleInfo::createBackground(const ImagePath & original, const Point & position, const FactionID & selectedFaction)
+{
+	if(!DualScreen::isEnabled())
+		return std::make_shared<CPicture>(original, position);
+
+	FactionID faction = selectedFaction;
+	if(faction == FactionID::DEFAULT)
+	{
+		if(const auto * hero = GAME->interface()->localState->getCurrentHero())
+			faction = hero->getFactionID();
+		else if(const auto * town = GAME->interface()->localState->getCurrentTown())
+			faction = town->getFactionID();
+	}
+
+	const FactionTheme theme = FactionThemeManager::resolve(faction);
+	if(theme.textureColor[0] == '\0')
+		return std::make_shared<CPicture>(original, position);
+
+	auto themedBackground = std::make_shared<DualScreenFactionOverlay>(Rect(position.x, position.y, CInfoBar::data_width, CInfoBar::data_height));
+	themedBackground->setFaction(faction);
+	return themedBackground;
+}
+
 void CInfoBar::CVisibleInfo::show(Canvas & to)
 {
 	CIntObject::show(to);
@@ -58,7 +83,7 @@ CInfoBar::EmptyVisibleInfo::EmptyVisibleInfo()
 CInfoBar::VisibleHeroInfo::VisibleHeroInfo(const CGHeroInstance * hero)
 {
 	OBJECT_CONSTRUCTION;
-	background = std::make_shared<CPicture>(ImagePath::builtin("ADSTATHR"));
+	background = createBackground(ImagePath::builtin("ADSTATHR"), Point(), hero->getFactionID());
 
 	if(settings["gameTweaks"]["infoBarCreatureManagement"].Bool())
 		heroTooltip = std::make_shared<CInteractableHeroTooltip>(Point(0,0), hero);
@@ -79,7 +104,7 @@ CInfoBar::VisibleHeroInfo::VisibleHeroInfo(const CGHeroInstance * hero)
 CInfoBar::VisibleTownInfo::VisibleTownInfo(const CGTownInstance * town)
 {
 	OBJECT_CONSTRUCTION;
-	background = std::make_shared<CPicture>(ImagePath::builtin("ADSTATCS"));
+	background = createBackground(ImagePath::builtin("ADSTATCS"), Point(), town->getFactionID());
 
 	if(settings["gameTweaks"]["infoBarCreatureManagement"].Bool())
 		townTooltip = std::make_shared<CInteractableTownTooltip>(Point(0,0), town);
@@ -130,7 +155,7 @@ AnimationPath CInfoBar::VisibleDateInfo::getNewDayName()
 CInfoBar::VisibleEnemyTurnInfo::VisibleEnemyTurnInfo(PlayerColor player)
 {
 	OBJECT_CONSTRUCTION;
-	background = std::make_shared<CPicture>(ImagePath::builtin("ADSTATNX"));
+	background = createBackground(ImagePath::builtin("ADSTATNX"));
 	banner = std::make_shared<CAnimImage>(AnimationPath::builtin("CREST58"), player.getNum(), 0, 20, 51);
 	sand = std::make_shared<CShowableAnim>(99, 51, AnimationPath::builtin("HOURSAND"), 0, 100); // H3 uses around 100 ms per frame
 	glass = std::make_shared<CShowableAnim>(99, 51, AnimationPath::builtin("HOURGLAS"), CShowableAnim::PLAY_ONCE, 1000); // H3 scales this nicely for AI turn duration, don't have anything like that in vcmi
@@ -165,7 +190,7 @@ CInfoBar::VisibleGameStatusInfo::VisibleGameStatusInfo()
 	}
 
 	//generate widgets
-	background = std::make_shared<CPicture>(ImagePath::builtin("ADSTATIN"));
+	background = createBackground(ImagePath::builtin("ADSTATIN"));
 	const EFonts infoFont = DualScreen::isEnabled() ? FONT_BIG : FONT_SMALL;
 	allyLabel = std::make_shared<CLabel>(10, 106, infoFont, ETextAlignment::TOPLEFT, Colors::WHITE, LIBRARY->generaltexth->allTexts[390] + ":");
 	enemyLabel = std::make_shared<CLabel>(10, 136, infoFont, ETextAlignment::TOPLEFT, Colors::WHITE, LIBRARY->generaltexth->allTexts[391] + ":");
@@ -198,7 +223,7 @@ CInfoBar::VisibleComponentInfo::VisibleComponentInfo(const std::vector<Component
 {
 	OBJECT_CONSTRUCTION;
 
-	background = std::make_shared<CPicture>(ImagePath::builtin("ADSTATOT"), 1, 0);
+	background = createBackground(ImagePath::builtin("ADSTATOT"), Point(1, 0));
 	auto fullRect = Rect(CInfoBar::offset, CInfoBar::offset, data_width - 2 * CInfoBar::offset, data_height - 2 * CInfoBar::offset);
 	auto textRect = fullRect;
 	auto imageRect = fullRect;
