@@ -51,24 +51,28 @@ inline Rect bounds() { return Detail::rect(0, 0, Detail::BASE_WIDTH, Detail::BAS
 struct TownLayout
 {
 	static Rect header() { return Detail::rect(10, 6, 513, 58); }
-	static Point title() { return Point(Detail::x(266), Detail::y(12)); }
-	static Point goldIcon() { return Point(Detail::x(100), Detail::y(32)); }
-	static Point goldLabel() { return Point(Detail::x(147), Detail::y(50)); }
-	static Point availableLabel() { return Point(Detail::x(343), Detail::y(50)); }
-	static int goldLabelWidth() { return Detail::width(90); }
-	static int availableLabelWidth() { return Detail::width(190); }
-	static Point actionButton(int index, int count, int buttonWidth = 52)
+	static Rect actionsFrame() { return Detail::rect(8, 64, 517, 84); }
+	static Rect armyFrame() { return Detail::rect(8, 148, 517, 176); }
+	static Rect creatureFrame() { return Detail::rect(8, 324, 517, 68); }
+	static Point title() { return Point(Detail::x(266), Detail::y(8)); }
+	static Point goldIcon() { return Point(Detail::x(42), Detail::y(34)); }
+	static Point goldLabel() { return Point(Detail::x(112), Detail::y(38)); }
+	static Point availableLabel() { return Point(Detail::x(356), Detail::y(38)); }
+	static int goldLabelWidth() { return Detail::width(130); }
+	static int availableLabelWidth() { return Detail::width(230); }
+	static Point actionButton(int index, int count, int buttonWidth = 64)
 	{
 		const int center = count <= 1 ? Detail::x(266) : Detail::x(84 + 336 * index / (count - 1));
-		return Point(center - Detail::width(buttonWidth) / 2, Detail::y(68));
+		return Point(center - Detail::width(buttonWidth) / 2, Detail::y(66));
 	}
-	static int actionButtonWidth() { return Detail::width(52); }
+	static int actionButtonWidth() { return Detail::width(64); }
+	static int actionIconWidth() { return Detail::width(44); }
 	static Point actionLabel(int index, int count)
 	{
 		const int center = count <= 1 ? Detail::x(266) : Detail::x(84 + 336 * index / (count - 1));
-		return Point(center, Detail::y(122));
+		return Point(center, Detail::y(132));
 	}
-	static int actionLabelWidth() { return Detail::width(104); }
+	static int actionLabelWidth() { return Detail::width(110); }
 };
 
 struct BattleLayout

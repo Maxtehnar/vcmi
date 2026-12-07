@@ -1,16 +1,16 @@
 {
 	"normal": {
-		"width": 52,
-		"height": 52,
+		"width": 64,
+		"height": 64,
 		"items": [
 			{
 				"type": "texture",
 				"image": "DiBoxBck",
-				"rect": {"x": 0, "y": 0, "w": 52, "h": 52}
+				"rect": {"x": 0, "y": 0, "w": 64, "h": 64}
 			},
 			{
 				"type": "graphicalPrimitive",
-				"rect": {"x": 0, "y": 0, "w": 52, "h": 52},
+				"rect": {"x": 0, "y": 0, "w": 64, "h": 64},
 				"primitives": [
 					{"type": "filledBox", "a": {"x": 2, "y": 2}, "b": {"x": -3, "y": -3}, "color": [0, 0, 0, 72]},
 					{"type": "rectangle", "a": {"x": 0, "y": 0}, "b": {"x": -1, "y": -1}, "color": [0, 0, 0, 255]},
@@ -23,17 +23,17 @@
 		]
 	},
 	"pressed": {
-		"width": 52,
-		"height": 52,
+		"width": 64,
+		"height": 64,
 		"items": [
 			{
 				"type": "texture",
 				"image": "DiBoxBck",
-				"rect": {"x": 1, "y": 1, "w": 50, "h": 50}
+				"rect": {"x": 1, "y": 1, "w": 62, "h": 62}
 			},
 			{
 				"type": "graphicalPrimitive",
-				"rect": {"x": 0, "y": 0, "w": 52, "h": 52},
+				"rect": {"x": 0, "y": 0, "w": 64, "h": 64},
 				"primitives": [
 					{"type": "filledBox", "a": {"x": 2, "y": 2}, "b": {"x": -3, "y": -3}, "color": [0, 0, 0, 112]},
 					{"type": "rectangle", "a": {"x": 0, "y": 0}, "b": {"x": -1, "y": -1}, "color": [0, 0, 0, 255]}
@@ -42,17 +42,17 @@
 		]
 	},
 	"blocked": {
-		"width": 52,
-		"height": 52,
+		"width": 64,
+		"height": 64,
 		"items": [
 			{
 				"type": "texture",
 				"image": "DiBoxBck",
-				"rect": {"x": 0, "y": 0, "w": 52, "h": 52}
+				"rect": {"x": 0, "y": 0, "w": 64, "h": 64}
 			},
 			{
 				"type": "graphicalPrimitive",
-				"rect": {"x": 0, "y": 0, "w": 52, "h": 52},
+				"rect": {"x": 0, "y": 0, "w": 64, "h": 64},
 				"primitives": [
 					{"type": "filledBox", "a": {"x": 1, "y": 1}, "b": {"x": -2, "y": -2}, "color": [0, 0, 0, 144]},
 					{"type": "rectangle", "a": {"x": 0, "y": 0}, "b": {"x": -1, "y": -1}, "color": [0, 0, 0, 255]}
@@ -61,17 +61,17 @@
 		]
 	},
 	"highlighted": {
-		"width": 52,
-		"height": 52,
+		"width": 64,
+		"height": 64,
 		"items": [
 			{
 				"type": "texture",
 				"image": "DiBoxBck",
-				"rect": {"x": 0, "y": 0, "w": 52, "h": 52}
+				"rect": {"x": 0, "y": 0, "w": 64, "h": 64}
 			},
 			{
 				"type": "graphicalPrimitive",
-				"rect": {"x": 0, "y": 0, "w": 52, "h": 52},
+				"rect": {"x": 0, "y": 0, "w": 64, "h": 64},
 				"primitives": [
 					{"type": "rectangle", "a": {"x": 0, "y": 0}, "b": {"x": -1, "y": -1}, "color": [255, 226, 112, 255]},
 					{"type": "rectangle", "a": {"x": 2, "y": 2}, "b": {"x": -3, "y": -3}, "color": [255, 244, 180, 224]}

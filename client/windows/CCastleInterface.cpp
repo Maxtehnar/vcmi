@@ -1832,6 +1832,10 @@ void CCastleInterface::createDualScreenPanel()
 	dualScreenFactionOverlay->setFaction(town->getFactionID());
 	const auto & palette = dualScreenFactionOverlay->palette();
 	dualScreenPanelWidgets.push_back(std::make_shared<TransparentFilledRectangle>(DualScreenPanelLayout::TownLayout::header(), palette.Panel, palette.Decorative, 2));
+	const ColorRGBA sectionFill(palette.Primary.r, palette.Primary.g, palette.Primary.b, 72);
+	dualScreenPanelWidgets.push_back(std::make_shared<TransparentFilledRectangle>(DualScreenPanelLayout::TownLayout::actionsFrame(), sectionFill, palette.Border, 1));
+	dualScreenPanelWidgets.push_back(std::make_shared<TransparentFilledRectangle>(DualScreenPanelLayout::TownLayout::armyFrame(), sectionFill, palette.Border, 1));
+	dualScreenPanelWidgets.push_back(std::make_shared<TransparentFilledRectangle>(DualScreenPanelLayout::TownLayout::creatureFrame(), sectionFill, palette.Border, 1));
 
 	const Point titlePosition = DualScreenPanelLayout::TownLayout::title();
 	dualScreenTownLabel = std::make_shared<CLabel>(titlePosition.x, titlePosition.y, FONT_BIG, ETextAlignment::CENTER, palette.Accent, "", DualScreenPanelLayout::Detail::width(420));
@@ -1858,7 +1862,9 @@ void CCastleInterface::createDualScreenPanel()
 	{
 		const Point buttonPosition = DualScreenPanelLayout::TownLayout::actionButton(column, columns);
 		auto button = std::make_shared<DualScreenTownActionButton>(buttonPosition, dualScreenFactionOverlay->palette(), label, callback);
-		button->setOverlay(std::make_shared<CAnimImage>(iconPath, iconFrame));
+		auto icon = std::make_shared<CAnimImage>(iconPath, iconFrame);
+		icon->setScale(Point(DualScreenPanelLayout::TownLayout::actionIconWidth(), 0));
+		button->setOverlay(icon);
 		button->block(!enabled);
 		dualScreenPanelWidgets.push_back(button);
 
