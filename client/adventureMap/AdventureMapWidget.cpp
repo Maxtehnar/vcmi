@@ -63,9 +63,10 @@ public:
 		setHighlightedBorderColor(ColorRGBA(255, 215, 80, 255));
 
 		const int textWidth = std::max(0, size.x - iconWidth - 14);
-		title = std::make_shared<CLabel>(0, 0, FONT_SMALL, ETextAlignment::CENTER, Colors::YELLOW, help.first, textWidth);
+		title = std::make_shared<CLabel>(position.x + iconWidth + 7, position.y, FONT_MEDIUM, ETextAlignment::CENTER, Colors::YELLOW, help.first, textWidth);
+		title->pos.w = textWidth;
+		title->pos.h = size.y;
 		addChild(title.get());
-		title->moveTo(Point(position.x + iconWidth + 7 + textWidth / 2, position.y + size.y / 2));
 	}
 
 	void show(Canvas & to) override
@@ -400,6 +401,15 @@ std::shared_ptr<CIntObject> AdventureMapWidget::buildResourceDateBar(const JsonN
 std::shared_ptr<CIntObject> AdventureMapWidget::buildStatusBar(const JsonNode & input)
 {
 	Rect area = readTargetArea(input["area"]);
+	if(DualScreen::isEnabled())
+	{
+		// The lower panel already has a full-screen background. Keep the hover text,
+		// but do not paint a second dark strip over its bottom edge.
+		auto statusBar = CGStatusBar::create(area.x, area.y);
+		statusBar->pos = area;
+		return statusBar;
+	}
+
 	auto image = ImagePath::fromJson(input["image"]);
 
 	auto background = std::make_shared<CFilledTexture>(image, area);

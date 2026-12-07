@@ -153,9 +153,13 @@ std::string CResDataBar::buildDateString(bool compact)
 
 void CResDataBar::showAll(Canvas & to)
 {
-	CIntObject::showAll(to);
-
 	const bool dualScreen = DualScreen::isEnabled();
+	// Dual-screen layouts provide their own continuous panel texture. Avoid painting
+	// the legacy ARESBAR behind the resource/date text, which creates a detached dark
+	// strip at the bottom of the lower display (especially in the town view).
+	if (!dualScreen)
+		CIntObject::showAll(to);
+
 	if (!dualScreen)
 	{
 		for (const auto & entry : resourcePositions)
