@@ -53,7 +53,9 @@ struct TownLayout
 	static Rect header() { return Detail::rect(10, 6, 513, 58); }
 	static Rect actionsFrame() { return Detail::rect(8, 64, 517, 84); }
 	static Rect armyFrame() { return Detail::rect(8, 148, 517, 176); }
-	static Rect creatureFrame() { return Detail::rect(8, 324, 517, 68); }
+	static Rect creatureFrame() { return Detail::rect(8, 324, 517, 52); }
+	static int resourceBarTop() { return Detail::BASE_HEIGHT - 24; }
+	static int resourceBarHeight() { return Detail::height(24); }
 	static Point title() { return Point(Detail::x(266), Detail::y(8)); }
 	static Point goldIcon() { return Point(Detail::x(42), Detail::y(34)); }
 	static Point goldLabel() { return Point(Detail::x(112), Detail::y(38)); }
