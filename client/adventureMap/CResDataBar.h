@@ -19,6 +19,7 @@ class CResDataBar : public CIntObject
 	std::string buildDateString(bool compact = false);
 
 	std::shared_ptr<CPicture> background;
+	bool showBackgroundInDualScreen = false;
 
 	std::map<GameResID, Point> resourcePositions;
 	std::optional<Point> datePosition;
@@ -34,6 +35,7 @@ public:
 
 	void setDatePosition(const Point & position);
 	void setResourcePosition(const GameResID & resource, const Point & position);
+	void setShowBackgroundInDualScreen(bool show);
 	void scaleTo(Point size);
 
 	void setPlayerColor(PlayerColor player);

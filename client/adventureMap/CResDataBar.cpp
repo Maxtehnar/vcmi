@@ -101,6 +101,11 @@ void CResDataBar::setResourcePosition(const GameResID & resource, const Point & 
 	resourcePositions[resource] = position;
 }
 
+void CResDataBar::setShowBackgroundInDualScreen(bool show)
+{
+	showBackgroundInDualScreen = show;
+}
+
 void CResDataBar::scaleTo(Point size)
 {
 	const Point originalSize(background->pos.w, background->pos.h);
@@ -154,10 +159,9 @@ std::string CResDataBar::buildDateString(bool compact)
 void CResDataBar::showAll(Canvas & to)
 {
 	const bool dualScreen = DualScreen::isEnabled();
-	// Dual-screen layouts provide their own continuous panel texture. Avoid painting
-	// the legacy ARESBAR behind the resource/date text, which creates a detached dark
-	// strip at the bottom of the lower display (especially in the town view).
-	if (!dualScreen)
+	// Most dual-screen panels have their own continuous background, so they skip the
+	// legacy resource strip. The adventure-map panel opts in to keep its original bar.
+	if (!dualScreen || showBackgroundInDualScreen)
 		CIntObject::showAll(to);
 
 	if (!dualScreen)

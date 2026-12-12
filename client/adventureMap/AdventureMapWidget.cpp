@@ -392,6 +392,8 @@ std::shared_ptr<CIntObject> AdventureMapWidget::buildResourceDateBar(const JsonN
 	auto image = ImagePath::fromJson(input["image"]);
 
 	auto result = std::make_shared<CResDataBar>(image, area.topLeft());
+	if(DualScreen::isEnabled())
+		result->setShowBackgroundInDualScreen(true);
 
 	for (const auto & i : LIBRARY->resourceTypeHandler->getAllObjects())
 	{
@@ -623,6 +625,14 @@ void AdventureMapWidget::updateActiveState()
 {
 	updateMapLayerButtonIcon();
 	updateActiveStateChildren(this);
+	if(DualScreen::isEnabled())
+	{
+		// In world view the upper screen already shows the overview map, so keep
+		// the lower-screen area for the world-view object and resource list.
+		const bool showMapWidgets = !shortcuts->optionInWorldView();
+		if(minimap)
+			minimap->setEnabled(showMapWidgets);
+	}
 
 	for (auto entry: shortcuts->getShortcuts())
 		setShortcutBlocked(entry.shortcut, !entry.isEnabled);
