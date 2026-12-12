@@ -632,6 +632,8 @@ void AdventureMapWidget::updateActiveState()
 		const bool showMapWidgets = !shortcuts->optionInWorldView();
 		if(minimap)
 			minimap->setEnabled(showMapWidgets);
+		if(auto minimapFrame = widget<CIntObject>("backgroundRightMinimap"))
+			minimapFrame->setEnabled(showMapWidgets);
 	}
 
 	for (auto entry: shortcuts->getShortcuts())
