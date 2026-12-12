@@ -36,7 +36,6 @@ class DualScreenFactionOverlay : public CIntObject
 		texture.reset();
 		if(!imagePath.empty())
 			texture = ENGINE->renderHandler().loadImage(imagePath, EImageBlitMode::OPAQUE);
-		redraw();
 	}
 
 public:
@@ -46,6 +45,9 @@ public:
 	{
 		pos.w = position.w;
 		pos.h = position.h;
+		// Repaint the panel underneath too. A neutral theme has no overlay texture,
+		// so redrawing this child alone would leave the previous faction texture visible.
+		setRedrawParent(true);
 	}
 
 	void setFaction(const FactionID & faction)
@@ -54,6 +56,9 @@ public:
 		setTexture(theme.textureColor[0] == '\0'
 			? ImagePath()
 			: ImagePath::builtin(std::string("DialogBoxBackground_") + theme.textureColor + ".bmp"));
+		// Repaint even when the texture path is unchanged, and restore the underlying
+		// panel when switching to the neutral theme.
+		redraw();
 	}
 
 	const FactionPalette & palette() const { return theme.palette; }
