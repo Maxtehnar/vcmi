@@ -86,16 +86,15 @@ class FactionThemeManager
 public:
 	static FactionTheme resolve(const FactionID & faction)
 	{
-		static const FactionTheme fallback = makeTheme("", ColorRGBA(116, 79, 48));
+		static const FactionTheme brown = makeTheme("", ColorRGBA(116, 79, 48));
 		if(!settings["video"]["dualScreenFactionColors"].Bool())
-			return fallback;
+			return brown;
 
 		static const FactionTheme blue = makeTheme("blue", ColorRGBA(0x31, 0x52, 0xff));
 		static const FactionTheme green = makeTheme("green", ColorRGBA(0x42, 0x94, 0x29));
 		static const FactionTheme teal = makeTheme("teal", ColorRGBA(0x09, 0x9c, 0xa5));
 		static const FactionTheme red = makeTheme("red", ColorRGBA(0xff, 0x00, 0x00));
 		static const FactionTheme purple = makeTheme("purple", ColorRGBA(0x8c, 0x29, 0xa5));
-		static const FactionTheme pink = makeTheme("pink", ColorRGBA(0xc6, 0x7b, 0x8c));
 		static const FactionTheme orange = makeTheme("orange", ColorRGBA(0xff, 0x84, 0x00));
 
 		if(faction == FactionID::CASTLE)
@@ -109,9 +108,9 @@ public:
 		if(faction == FactionID::NECROPOLIS)
 			return purple;
 		if(faction == FactionID::DUNGEON)
-			return pink;
+			return brown;
 		if(faction == FactionID::STRONGHOLD)
 			return orange;
-		return fallback;
+		return brown;
 	}
 };
