@@ -1681,7 +1681,41 @@ Fullscreen Exclusive Mode - the game will cover the entirety of your screen and 
          </property>
         </widget>
        </item>
-       <item row="74" column="0" colspan="6">
+       <item row="74" column="0">
+        <widget class="QLabel" name="labelFactionColors">
+         <property name="text">
+          <string>Faction-colored lower panels</string>
+         </property>
+        </widget>
+       </item>
+       <item row="74" column="1">
+        <widget class="QToolButton" name="buttonFactionColors">
+         <property name="text">
+          <string>Off</string>
+         </property>
+         <property name="checkable">
+          <bool>true</bool>
+         </property>
+        </widget>
+       </item>
+       <item row="75" column="0">
+        <widget class="QLabel" name="labelCompactDualControls">
+         <property name="text">
+          <string>Compact lower-screen controls</string>
+         </property>
+        </widget>
+       </item>
+       <item row="75" column="1">
+        <widget class="QToolButton" name="buttonCompactDualControls">
+         <property name="text">
+          <string>Off</string>
+         </property>
+         <property name="checkable">
+          <bool>true</bool>
+         </property>
+        </widget>
+       </item>
+       <item row="76" column="0" colspan="6">
         <widget class="QLabel" name="labelDualScreenRestartHint">
          <property name="text">
           <string>Changes apply the next time you start the game.</string>

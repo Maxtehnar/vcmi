@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <cstdint>
 
+#include "../../lib/CConfigHandler.h"
 #include "../../lib/constants/EntityIdentifiers.h"
 
 #include "render/Colors.h"
@@ -86,6 +87,9 @@ public:
 	static FactionTheme resolve(const FactionID & faction)
 	{
 		static const FactionTheme fallback = makeTheme("", ColorRGBA(116, 79, 48));
+		if(!settings["video"]["dualScreenFactionColors"].Bool())
+			return fallback;
+
 		static const FactionTheme blue = makeTheme("blue", ColorRGBA(0x31, 0x52, 0xff));
 		static const FactionTheme green = makeTheme("green", ColorRGBA(0x42, 0x94, 0x29));
 		static const FactionTheme teal = makeTheme("teal", ColorRGBA(0x09, 0x9c, 0xa5));

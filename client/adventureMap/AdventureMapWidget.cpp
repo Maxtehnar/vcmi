@@ -226,6 +226,18 @@ std::shared_ptr<CIntObject> AdventureMapWidget::buildMapButton(const JsonNode & 
 		defaultLayerOtherImage = input["image"].String();
 		defaultLayerOtherGenerateSmall = input["generateSmall"].Bool();
 	}
+	if(DualScreen::isEnabled() && input["dualScreenTouchButton"].Bool()
+		&& !settings["video"]["dualScreenCompactControls"].Bool())
+	{
+		// Keep the Dec 5 button centers and grouping, while making the touch targets
+		// comfortably larger on the RG DS panel. The launcher can restore the compact size.
+		const int originalWidth = position.w;
+		const int originalHeight = position.h;
+		position.w = std::max(originalWidth, (originalWidth * 6 + 2) / 5);
+		position.h = std::max(originalHeight, (originalHeight * 6 + 2) / 5);
+		position.x -= (position.w - originalWidth) / 2;
+		position.y -= (position.h - originalHeight) / 2;
+	}
 	if(!input["generateFromBaseImage"].isNull())
 	{
 		bool small = input["generateSmall"].Bool();

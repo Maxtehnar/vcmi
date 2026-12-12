@@ -238,6 +238,10 @@ void CSettingsView::loadSettings()
 	ui->buttonDualScreenEnabled->hide();
 	ui->labelGpuCanvas->hide();
 	ui->buttonGpuCanvas->hide();
+	ui->labelFactionColors->hide();
+	ui->buttonFactionColors->hide();
+	ui->labelCompactDualControls->hide();
+	ui->buttonCompactDualControls->hide();
 	ui->labelDualScreenRestartHint->hide();
 #endif
 
@@ -348,6 +352,8 @@ void CSettingsView::loadToggleButtonSettings()
 	setCheckbuttonState(ui->buttonGpuCanvas, gpuCanvasEnabled);
 #endif
 	setCheckbuttonState(ui->buttonAsyncUpscaling, settings["video"]["asyncUpscaling"].Bool());
+	setCheckbuttonState(ui->buttonFactionColors, settings["video"]["dualScreenFactionColors"].Bool());
+	setCheckbuttonState(ui->buttonCompactDualControls, settings["video"]["dualScreenCompactControls"].Bool());
 
 	setCheckbuttonState(ui->buttonSaveBeforeVisit, settings["general"]["saveBeforeVisit"].Bool());
 
@@ -1143,4 +1149,18 @@ void CSettingsView::on_buttonAsyncUpscaling_toggled(bool checked)
 	Settings node = settings.write["video"]["asyncUpscaling"];
 	node->Bool() = checked;
 	updateCheckbuttonText(ui->buttonAsyncUpscaling);
+}
+
+void CSettingsView::on_buttonFactionColors_toggled(bool checked)
+{
+	Settings node = settings.write["video"]["dualScreenFactionColors"];
+	node->Bool() = checked;
+	updateCheckbuttonText(ui->buttonFactionColors);
+}
+
+void CSettingsView::on_buttonCompactDualControls_toggled(bool checked)
+{
+	Settings node = settings.write["video"]["dualScreenCompactControls"];
+	node->Bool() = checked;
+	updateCheckbuttonText(ui->buttonCompactDualControls);
 }

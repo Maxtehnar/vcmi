@@ -207,6 +207,8 @@
 				"downscalingFilter",
 				"allowPortrait",
 				"asyncUpscaling",
+				"dualScreenFactionColors",
+				"dualScreenCompactControls",
 				"useHdTextures",
 				"assetCacheSize"
 			],
@@ -314,6 +316,14 @@
 				"asyncUpscaling" : {
 					"type" : "boolean",
 					"default" : true
+				},
+				"dualScreenFactionColors" : {
+					"type" : "boolean",
+					"default" : true
+				},
+				"dualScreenCompactControls" : {
+					"type" : "boolean",
+					"default" : false
 				},
 				"useHdTextures" : {
 					"type" : "boolean",

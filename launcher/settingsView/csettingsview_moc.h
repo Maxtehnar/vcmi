@@ -107,6 +107,8 @@ private slots:
 	void on_buttonDualScreenEnabled_toggled(bool checked);
 	void on_buttonGpuCanvas_toggled(bool checked);
 	void on_buttonAsyncUpscaling_toggled(bool checked);
+	void on_buttonFactionColors_toggled(bool checked);
+	void on_buttonCompactDualControls_toggled(bool checked);
 
 private:
 	Ui::CSettingsView * ui;

@@ -213,14 +213,15 @@
 					"name": "buttonsContainer1",
 					"area": {
 						"left": 0,
-						"top": 222,
+						"top": 226,
 						"width": 533,
-						"height": 152
+						"height": 160
 					},
 					"items": [
 						{
 							"type": "adventureMapButton",
 							"name": "buttonKingdomOverview",
+							"dualScreenTouchButton": true,
 							"image": "IAM002.DEF",
 							"help": "core.help.293",
 							"hotkey": "adventureKingdomOverview",
@@ -229,9 +230,9 @@
 							"scaleToArea": true,
 							"area": {
 								"top": 0,
-								"left": 8,
-								"width": 76,
-								"height": 76
+								"left": 47,
+								"width": 40,
+								"height": 40
 							}
 						},
 						{
@@ -239,14 +240,15 @@
 							"hideWhen": "mapLayerSurface",
 							"area": {
 								"top": 0,
-								"left": 84,
-								"width": 76,
-								"height": 76
+								"left": 147,
+								"width": 40,
+								"height": 40
 							},
 							"items": [
 								{
 									"type": "adventureMapButton",
 									"name": "buttonUnderground",
+									"dualScreenTouchButton": true,
 									"image": "IAM010.DEF",
 									"help": "core.help.294",
 									"hotkey": "adventureToggleMapLevel",
@@ -256,8 +258,8 @@
 									"area": {
 										"top": 0,
 										"left": 0,
-										"width": 76,
-										"height": 76
+										"width": 40,
+										"height": 40
 									}
 								}
 							]
@@ -267,14 +269,15 @@
 							"hideWhen": "mapLayerUnderground",
 							"area": {
 								"top": 0,
-								"left": 84,
-								"width": 76,
-								"height": 76
+								"left": 147,
+								"width": 40,
+								"height": 40
 							},
 							"items": [
 								{
 									"type": "adventureMapButton",
 									"name": "buttonSurface",
+									"dualScreenTouchButton": true,
 									"image": "IAM003.DEF",
 									"help": "core.help.294",
 									"hotkey": "adventureToggleMapLevel",
@@ -284,8 +287,8 @@
 									"area": {
 										"top": 0,
 										"left": 0,
-										"width": 76,
-										"height": 76
+										"width": 40,
+										"height": 40
 									}
 								}
 							]
@@ -293,6 +296,7 @@
 						{
 							"type": "adventureMapButton",
 							"name": "buttonQuestLog",
+							"dualScreenTouchButton": true,
 							"image": "IAM004.DEF",
 							"help": "core.help.295",
 							"hotkey": "adventureQuestLog",
@@ -301,9 +305,9 @@
 							"scaleToArea": true,
 							"area": {
 								"top": 0,
-								"left": 160,
-								"width": 76,
-								"height": 76
+								"left": 247,
+								"width": 40,
+								"height": 40
 							}
 						},
 						{
@@ -311,14 +315,15 @@
 							"hideWhen": "heroAwake",
 							"area": {
 								"top": 0,
-								"left": 236,
-								"width": 76,
-								"height": 76
+								"left": 447,
+								"width": 40,
+								"height": 40
 							},
 							"items": [
 								{
 									"type": "adventureMapButton",
 									"name": "buttonSleep",
+									"dualScreenTouchButton": true,
 									"image": "IAM005.DEF",
 									"help": "core.help.296",
 									"hotkey": "adventureSetHeroAsleep",
@@ -328,8 +333,8 @@
 									"area": {
 										"top": 0,
 										"left": 0,
-										"width": 76,
-										"height": 76
+										"width": 40,
+										"height": 40
 									}
 								}
 							]
@@ -339,14 +344,15 @@
 							"hideWhen": "heroSleeping",
 							"area": {
 								"top": 0,
-								"left": 236,
-								"width": 76,
-								"height": 76
+								"left": 447,
+								"width": 40,
+								"height": 40
 							},
 							"items": [
 								{
 									"type": "adventureMapButton",
 									"name": "buttonWake",
+									"dualScreenTouchButton": true,
 									"image": "IAM011.DEF",
 									"help": "core.help.296",
 									"hotkey": "adventureSetHeroAwake",
@@ -356,8 +362,8 @@
 									"area": {
 										"top": 0,
 										"left": 0,
-										"width": 76,
-										"height": 76
+										"width": 40,
+										"height": 40
 									}
 								}
 							]
@@ -365,6 +371,7 @@
 						{
 							"type": "adventureMapButton",
 							"name": "buttonMove",
+							"dualScreenTouchButton": true,
 							"image": "IAM006.DEF",
 							"help": "core.help.297",
 							"hotkey": "adventureMoveHero",
@@ -372,15 +379,16 @@
 							"borderColor": [128, 100, 75],
 							"scaleToArea": true,
 							"area": {
-								"top": 76,
-								"left": 8,
-								"width": 76,
-								"height": 76
+								"top": 50,
+								"left": 97,
+								"width": 40,
+								"height": 40
 							}
 						},
 						{
 							"type": "adventureMapButton",
 							"name": "buttonCast",
+							"dualScreenTouchButton": true,
 							"image": "IAM007.DEF",
 							"help": "core.help.298",
 							"hotkey": "adventureCastSpell",
@@ -388,15 +396,16 @@
 							"borderColor": [128, 100, 75],
 							"scaleToArea": true,
 							"area": {
-								"top": 76,
-								"left": 84,
-								"width": 76,
-								"height": 76
+								"top": 50,
+								"left": 197,
+								"width": 40,
+								"height": 40
 							}
 						},
 						{
 							"type": "adventureMapButton",
 							"name": "buttonAdventureOptions",
+							"dualScreenTouchButton": true,
 							"image": "IAM008.DEF",
 							"help": "core.help.299",
 							"hotkey": "adventureGameOptions",
@@ -404,15 +413,16 @@
 							"borderColor": [128, 100, 75],
 							"scaleToArea": true,
 							"area": {
-								"top": 76,
-								"left": 160,
-								"width": 76,
-								"height": 76
+								"top": 50,
+								"left": 297,
+								"width": 40,
+								"height": 40
 							}
 						},
 						{
 							"type": "adventureMapButton",
 							"name": "buttonSystemOptions",
+							"dualScreenTouchButton": true,
 							"image": "IAM009.DEF",
 							"help": "core.help.300",
 							"hotkey": "globalOptions",
@@ -420,47 +430,45 @@
 							"borderColor": [128, 100, 75],
 							"scaleToArea": true,
 							"area": {
-								"top": 76,
-								"left": 236,
-								"width": 76,
-								"height": 76
+								"top": 50,
+								"left": 397,
+								"width": 40,
+								"height": 40
 							}
 						},
 						{
 							"type": "adventureMapButton",
 							"name": "buttonNextHero",
+							"dualScreenTouchButton": true,
 							"image": "IAM000.DEF",
 							"help": "core.help.301",
 							"hotkey": "adventureNextHero",
-							"wideTile": true,
-							"iconWidth": 64,
 							"playerColored": true,
 							"borderColor": [128, 100, 75],
 							"scaleToArea": true,
 							"area": {
 								"top": 0,
-								"left": 320,
-								"width": 204,
-								"height": 76
+								"left": 347,
+								"width": 40,
+								"height": 40
 							}
 						},
 						{
 							"type": "adventureMapButton",
 							"name": "buttonEndTurn",
+							"dualScreenTouchButton": true,
 							"image": "IAM001.DEF",
 							"hotkey": "gameEndTurn",
 							"help": "core.help.302",
 							"playerColored": true,
-							"wideTile": true,
-							"iconWidth": 64,
 							"scaleToArea": true,
 							"borderColor": "gold",
 							"highlightedBorderColor": "bright-yellow",
 							"area": {
-								"top": 76,
-								"left": 320,
-								"width": 204,
-								"height": 76
+								"top": 110,
+								"left": 227,
+								"width": 80,
+								"height": 40
 							}
 						}
 					]

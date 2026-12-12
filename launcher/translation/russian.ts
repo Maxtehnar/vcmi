@@ -797,6 +797,16 @@ Do you want to turn off this check and try again? You can turn it back on at any
         <translation>Асинхронное увеличение изображений</translation>
     </message>
     <message>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1685"/>
+        <source>Faction-colored lower panels</source>
+        <translation>Окрашивать нижние панели по фракции</translation>
+    </message>
+    <message>
+        <location filename="../settingsView/csettingsview_moc.ui" line="1704"/>
+        <source>Compact lower-screen controls</source>
+        <translation>Компактные кнопки нижнего экрана</translation>
+    </message>
+    <message>
         <location filename="../settingsView/csettingsview_moc.ui" line="1670"/>
         <source>Changes apply the next time you start the game.</source>
         <translation>Настройки применятся при следующем запуске игры.</translation>
