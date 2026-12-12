@@ -20,6 +20,7 @@
 #include "render/IScreenHandler.h"
 #include "render/Colors.h"
 #include "render/DualScreen.h"
+#include "../../lib/filesystem/ResourcePath.h"
 
 void WindowHandler::updateDualScreenPanelInput()
 {
@@ -192,10 +193,21 @@ void WindowHandler::totalRedrawImpl()
 	logGlobal->debug("totalRedraw requested!");
 
 	Canvas target = ENGINE->screenHandler().getScreenCanvas();
+	const bool adventureMapIsTop = !windowsStack.empty() && windowsStack.back().get() == adventureInt.get();
+	if(DualScreen::isEnabled() && !adventureMapIsTop)
+	{
+		// A town, battle or modal window often leaves unused space in its classic 800x600
+		// bounds. Clear both pages first so the adventure map and its lower controls do not
+		// leak through those gaps; the active window draws its own scene and lower panel next.
+		target.fillTexture(ENGINE->renderHandler().loadImage(ImagePath::builtin("DiBoxBck"), EImageBlitMode::OPAQUE));
+	}
 
 	uint32_t index = 0;
 	for(auto & elem : windowsStack)
 	{
+		if(DualScreen::isEnabled() && !adventureMapIsTop && elem.get() == adventureInt.get())
+			continue;
+
 		auto * window = elem.get();
 		DualScreen::recordRedrawObject("window_stack", typeid(*window).name(), window, index++, true);
 		window->showAll(target);
