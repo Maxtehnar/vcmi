@@ -484,9 +484,12 @@ EAdventureState AdventureMapInterface::getState() const
 
 void AdventureMapInterface::setState(EAdventureState state)
 {
+	const EAdventureState previousState = shortcuts->getState();
 	shortcuts->setState(state);
 	adjustActiveness();
 	widget->updateActiveState();
+	if(DualScreen::isEnabled() && (previousState == EAdventureState::WORLD_VIEW || state == EAdventureState::WORLD_VIEW))
+		ENGINE->windows().totalRedraw();
 }
 
 void AdventureMapInterface::adjustActiveness()
