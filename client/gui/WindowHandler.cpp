@@ -18,6 +18,8 @@
 
 #include "render/Canvas.h"
 #include "render/IScreenHandler.h"
+#include "render/IRenderHandler.h"
+#include "render/IImage.h"
 #include "render/Colors.h"
 #include "render/DualScreen.h"
 #include "../../lib/filesystem/ResourcePath.h"
